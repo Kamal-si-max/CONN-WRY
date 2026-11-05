@@ -24,26 +24,62 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 ## Admin user management
 
-Set the server-side `ADMIN_EMAILS` environment variable to a comma-separated list
-of existing account email addresses that should have admin access. For example:
+Set the server-side `ADMIN_EMAIL` environment variable to the email address of
+an existing account that should have admin access. Comparisons are trimmed and
+case-insensitive. An invalid or missing value disables admin access.
+
+For local development, add `ADMIN_EMAIL=your-existing-account@example.com` to
+`.env.local` (replace the example with the email used by your registered
+account), then restart `pnpm dev`. For deployment, add the same server-side
+variable in your hosting provider's environment settings and redeploy. Do not
+put this value in client-side code or a `NEXT_PUBLIC_` variable.
 
 ```text
-ADMIN_EMAILS=admin@example.com,another-admin@example.com
+ADMIN_EMAIL=admin@example.com
+APP_TIMEZONE=UTC
 ```
 
-Do not use a `NEXT_PUBLIC_` variable for this allowlist. Apply migrations
-`drizzle/0005_add_phone_number_to_profiles.sql` and then
-`drizzle/0006_admin_operations.sql` before deploying the admin page. Admins can
-sign in at `/admin` and edit users' identity and profile details, suspend or
-unsuspend users, permanently delete users, review withdrawals, manage earning
-tasks, and view platform overview cards. Access is checked on the server for
-every admin API request.
+Never use a `NEXT_PUBLIC_` variable for admin configuration. The user sign-in
+page links to a separate admin sign-in at `/admin`; authorized admins are sent
+to `/admin/dashboard`. The dashboard API checks the Better Auth session and
+admin email on every request. It displays account activity using the configured
+`APP_TIMEZONE` (UTC by default), with usernames and dates only. Existing admin
+management, withdrawal review, and task management remain available at `/admin`.
+
+Ensure the existing migrations `drizzle/0005_add_phone_number_to_profiles.sql`
+and `drizzle/0006_admin_operations.sql` (and the earlier baseline) are applied.
+Then run `pnpm db:migrate` with `DATABASE_URL` set. This applies
+`drizzle/0007_account_closure_audit.sql`,
+which stores a minimal username and creation/closure timestamp snapshot outside
+the deleted user row. User-initiated account closure and existing admin deletion
+record the closure in the same transaction as the existing content cleanup.
+Repeated deletion requests cannot create duplicate closure records.
 
 Suspended users lose existing sessions and are blocked from authenticated app
-actions. Account deletion removes the user's profile, posts, task/withdrawal
+actions. Account closure removes the user's profile, posts, task/withdrawal
 history, and authentication account. Withdrawal approval is manual: send the
 payout with your payment provider, then mark it paid in the portal. Admin
 balance adjustments are not provided.
+
+## Password reset email
+
+Forgot-password links on both `/sign-in` and `/admin` use Better Auth's
+single-use, one-hour reset token and send email through Resend. Verify a sender
+domain/address with Resend, create a Resend API key, then configure these
+server-side variables in local `.env.local` and in Vercel for the environments
+you deploy. Without both Resend variables, no reset email is delivered; the
+confirmation remains generic to avoid revealing whether an email is registered.
+
+```text
+RESEND_API_KEY=re_...
+RESEND_FROM_EMAIL=Conn-Wry <security@your-verified-domain.com>
+BETTER_AUTH_URL=https://your-production-domain
+BETTER_AUTH_TRUSTED_ORIGINS=https://your-production-domain
+```
+
+Keep the Resend API key private; never prefix it with `NEXT_PUBLIC_` or commit it.
+Restart the local Next.js server after changing `.env.local`. The reset email
+link opens `/reset-password` to set and confirm a new password.
 
 For Vercel preview/branch deployments, Better Auth trusts the exact origins
 provided by Vercel's `VERCEL_URL` and `VERCEL_BRANCH_URL` variables. If a custom
