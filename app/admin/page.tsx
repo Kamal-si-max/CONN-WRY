@@ -1,3 +1,4 @@
+import Link from "next/link"
 import { headers } from "next/headers"
 import { auth } from "@/lib/auth"
 import { hasConfiguredAdmins, isAdminEmail } from "@/lib/admin"
@@ -17,13 +18,13 @@ export default async function AdminPage() {
         <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">
           Conn-Wry administration
         </p>
-        <h1 className="mt-2 text-2xl font-semibold text-slate-950">Admin Login / Sign in</h1>
+        <h1 className="mt-2 text-2xl font-semibold text-slate-950">Admin Login</h1>
         <p className="mt-2 text-sm text-slate-600">
-          Sign in with your authorized admin account to manage users and access your regular account features.
+          Authenticate with your account, then admin access is verified securely on the server.
         </p>
         {!hasConfiguredAdmins() ? (
           <p className="mt-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
-            Admin access is not configured. Set the server-side ADMIN_EMAILS
+            Admin access is not configured. Set a valid server-side ADMIN_EMAIL
             environment variable before signing in.
           </p>
         ) : session?.user ? (
@@ -35,6 +36,14 @@ export default async function AdminPage() {
           </div>
         ) : (
           <AdminLoginForm />
+        )}
+        {!session?.user && (
+          <Link
+            href="/sign-in"
+            className="mt-5 block text-center text-sm font-medium underline-offset-4 hover:underline"
+          >
+            Go to User Login
+          </Link>
         )}
       </section>
     </main>

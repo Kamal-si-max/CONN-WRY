@@ -22,6 +22,13 @@
       "when": 1783221640230,
       "tag": "0002_next_roulette",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1793412758000,
+      "tag": "0007_account_closure_audit",
+      "breakpoints": true
     }
   ]
 }

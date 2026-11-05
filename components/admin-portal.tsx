@@ -300,6 +300,7 @@ export function AdminPortal({ adminEmail }: { adminEmail: string }) {
             <p className="mt-1 text-sm text-slate-300">Signed in as {adminEmail}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <a href="/admin/dashboard" className="inline-flex h-9 items-center rounded-lg border border-white/30 px-4 text-sm font-medium hover:bg-white/10">Account activity</a>
             <a href="/dashboard" className="inline-flex h-9 items-center rounded-lg border border-white/30 px-4 text-sm font-medium hover:bg-white/10">User dashboard</a>
             <button
               type="button"

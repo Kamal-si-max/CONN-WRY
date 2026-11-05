@@ -17,11 +17,10 @@ type AdminUser = {
   profilePicture: string | null
   suspended: boolean
   suspensionReason: string | null
-  createdAt: string
 }
 
 type UsersResponse = {
-  users: AdminUser[]
+  users: { username: string | null }[]
   total: number
   page: number
   pageSize: number
@@ -122,9 +121,6 @@ function UserEditor({
           </p>
         )}
       </div>
-      <p className="text-xs text-slate-500 sm:col-span-2 xl:col-span-4">
-        User ID: {user.id} · Joined {new Date(user.createdAt).toLocaleDateString()}
-      </p>
       <div className="flex flex-wrap items-center gap-2 sm:col-span-2 xl:col-span-4">
         <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${user.suspended ? "bg-red-100 text-red-800" : "bg-emerald-100 text-emerald-800"}`}>
           {user.suspended ? "Suspended" : "Active"}
@@ -192,7 +188,9 @@ function UserEditor({
 
 export function AdminUserManager() {
   const [data, setData] = useState<UsersResponse | null>(null)
+  const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null)
   const [searchInput, setSearchInput] = useState("")
+  const [emailLookup, setEmailLookup] = useState("")
   const [search, setSearch] = useState("")
   const [page, setPage] = useState(1)
   const [loading, setLoading] = useState(true)
@@ -218,6 +216,31 @@ export function AdminUserManager() {
     }
   }, [page, search])
 
+  async function manageUser(username: string) {
+    await loadUserDetails(`username=${encodeURIComponent(username)}`)
+  }
+
+  async function loadUserDetails(query: string) {
+    setError(null)
+    try {
+      const response = await fetch(`/api/admin/users/manage?${query}`)
+      const result = await response.json()
+      if (!response.ok) {
+        setError(result.error ?? "Could not load user details")
+        return
+      }
+      setSelectedUser(result.user as AdminUser)
+    } catch {
+      setError("Could not load user details. Check your connection and try again.")
+    }
+  }
+
+  function handleEmailLookup(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const email = emailLookup.trim()
+    if (email) void loadUserDetails(`email=${encodeURIComponent(email)}`)
+  }
+
   useEffect(() => {
     void loadUsers()
   }, [loadUsers])
@@ -232,32 +255,69 @@ export function AdminUserManager() {
 
   return (
     <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
+          {selectedUser ? (
+            <div className="mb-5 space-y-4">
+              <Button type="button" variant="outline" onClick={() => setSelectedUser(null)}>
+                Back to usernames
+              </Button>
+              <UserEditor
+                key={selectedUser.id}
+                user={selectedUser}
+                onSaved={() => {
+                  setSelectedUser(null)
+                  void loadUsers()
+                }}
+              />
+            </div>
+          ) : (
+          <>
           <div className="mb-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 className="text-lg font-semibold text-slate-950">User accounts</h2>
+              <h2 className="text-lg font-semibold text-slate-950">Usernames</h2>
               <p className="text-sm text-slate-600">
-                {data ? `${data.total} total users` : "Loading user count..."}
+                {data ? `${data.total} total accounts` : "Loading account count..."}
               </p>
             </div>
             <form onSubmit={handleSearch} className="flex w-full gap-2 sm:max-w-md">
               <Input
-                aria-label="Search users"
-                placeholder="Search name, email, username, or phone"
+                aria-label="Search usernames"
+                placeholder="Search username"
                 value={searchInput}
                 onChange={(event) => setSearchInput(event.target.value)}
               />
               <Button type="submit">Search</Button>
             </form>
           </div>
+          <form onSubmit={handleEmailLookup} className="mb-5 flex w-full gap-2 sm:max-w-md">
+            <Input
+              aria-label="Manage account by email"
+              type="email"
+              placeholder="Manage an account by email"
+              value={emailLookup}
+              onChange={(event) => setEmailLookup(event.target.value)}
+              required
+            />
+            <Button type="submit" variant="outline">Manage</Button>
+          </form>
 
           {error && <p className="mb-4 text-sm text-destructive" role="alert">{error}</p>}
           {loading && <p className="mb-4 text-sm text-slate-600">Loading users...</p>}
           {!loading && data?.users.length === 0 && (
-            <p className="rounded-xl bg-white p-5 text-sm text-slate-600">No users found.</p>
+            <p className="rounded-xl bg-white p-5 text-sm text-slate-600">No usernames found.</p>
           )}
           <div className="space-y-3">
-            {data?.users.map((user) => (
-              <UserEditor key={user.id} user={user} onSaved={() => void loadUsers()} />
+            {data?.users.map(({ username }, index) => (
+              <div
+                key={`${username ?? "no-username"}-${index}`}
+                className="flex items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4"
+              >
+                <p className="font-medium text-slate-950">{username ?? "No username set"}</p>
+                {username && (
+                  <Button type="button" variant="outline" onClick={() => void manageUser(username)}>
+                    Manage
+                  </Button>
+                )}
+              </div>
             ))}
           </div>
 
@@ -281,6 +341,8 @@ export function AdminUserManager() {
                 Next
               </Button>
             </div>
+          )}
+          </>
           )}
     </section>
   )
