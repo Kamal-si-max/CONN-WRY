@@ -10,7 +10,10 @@ export async function GET(req: Request) {
   
   const activeUser = await getActiveUser()
   const url = new URL(req.url)
-  const limit = Number(url.searchParams.get("limit") ?? "20")
+  const requestedLimit = Number.parseInt(url.searchParams.get("limit") ?? "20", 10)
+  const limit = Number.isFinite(requestedLimit)
+    ? Math.min(50, Math.max(1, requestedLimit))
+    : 20
   
   const rows = await db
     .select({
@@ -133,6 +136,7 @@ export async function GET(req: Request) {
     const counts = reactionMap.get(post.id) ?? { likes: 0, dislikes: 0 }
     return {
       ...post,
+      canDelete: Boolean(activeUser && activeUser.id === post.userId),
       poll: post.poll
         ? {
             ...post.poll,

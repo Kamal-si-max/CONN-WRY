@@ -9,7 +9,7 @@ interface DashboardShellProps {
 /**
  * Server component shell for all authenticated pages.
  * Provides the sticky header, page background, and footer.
- * No client-side state needed here — ProfileDropdown manages its own open/close.
+ * SiteNavigation owns its accessible drawer state.
  */
 export default function DashboardShell({ children }: DashboardShellProps) {
   return (

@@ -1,51 +1,26 @@
-import Image from "next/image";
-import Link from "next/link";
-import ProfileDropdown from "@/components/profile-dropdown";
-import { LogoutButton } from "@/components/logout-button";
+import Image from "next/image"
+import Link from "next/link"
+import { headers } from "next/headers"
+import { auth } from "@/lib/auth"
+import { isAdminEmail } from "@/lib/admin"
+import { SiteNavigation } from "@/components/site-navigation"
 
-/**
- * Shared authenticated header for all app pages.
- * Profile renders the interactive ProfileDropdown with Dashboard overview & Settings.
- * Logout uses the Better Auth signOut() client function via LogoutButton.
- */
-export default function SiteHeader() {
+export default async function SiteHeader() {
+  const session = await auth.api.getSession({ headers: await headers() })
+  const isAuthenticated = Boolean(session?.user)
+  const isAdmin = Boolean(session?.user && isAdminEmail(session.user.email))
+
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-        {/* Left: Logo */}
-        <Link href="/" className="flex items-center gap-3">
-          <Image src="/logo.png" alt="CONN-WRY" width={38} height={38} priority />
-          <span className="hidden text-xl font-bold tracking-tight sm:block">CONN-WRY</span>
+    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-background/95 backdrop-blur-sm">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
+        <Link href={isAuthenticated ? "/dashboard" : "/"} className="flex min-w-0 items-center gap-2.5">
+          <Image src="/logo.png" alt="CONN-WRY" width={36} height={36} priority />
+          <span className="truncate text-lg font-bold tracking-tight text-slate-950 sm:text-xl">
+            CONN-WRY
+          </span>
         </Link>
-
-        {/* Right: Nav links */}
-        <nav className="flex items-center gap-1.5 sm:gap-2.5" aria-label="Main navigation">
-          {/* Profile Dropdown */}
-          <ProfileDropdown />
-
-          <Link
-            href="/events"
-            className="rounded-full px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
-          >
-            Events
-          </Link>
-          <Link
-            href="/careers"
-            className="rounded-full px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
-          >
-            Careers
-          </Link>
-          <Link
-            href="/about"
-            className="hidden rounded-full px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 sm:inline-flex"
-          >
-            About Us
-          </Link>
-
-          {/* Logout button */}
-          <LogoutButton />
-        </nav>
+        <SiteNavigation isAuthenticated={isAuthenticated} isAdmin={isAdmin} />
       </div>
     </header>
-  );
+  )
 }

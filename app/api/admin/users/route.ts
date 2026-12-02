@@ -1,21 +1,14 @@
 import { randomBytes } from "node:crypto"
 import { NextResponse } from "next/server"
-import { count, desc, eq, ilike, inArray, or } from "drizzle-orm"
+import { count, desc, eq, ilike, inArray } from "drizzle-orm"
 import { getAdminUser } from "@/lib/admin-auth"
 import { isAdminEmail } from "@/lib/admin"
 import { db } from "@/lib/db"
+import { closeAccount } from "@/lib/close-account"
 import {
-  pollOptions,
-  pollVotes,
-  polls,
-  postLikes,
-  posts,
   profiles,
   session,
-  taskCompletions,
   user,
-  verification,
-  withdrawals,
 } from "@/lib/db/schema"
 
 const PAGE_SIZE = 50
@@ -29,29 +22,12 @@ export async function GET(request: Request) {
   const requestedPage = Number.parseInt(params.get("page") ?? "1", 10)
   const page = Number.isFinite(requestedPage) ? Math.max(1, requestedPage) : 1
   const search = (params.get("q") ?? "").trim().slice(0, 100)
-  const where = search
-    ? or(
-        ilike(user.name, `%${search}%`),
-        ilike(user.email, `%${search}%`),
-        ilike(profiles.username, `%${search}%`),
-        ilike(profiles.phoneNumber, `%${search}%`),
-      )
-    : undefined
+  const where = search ? ilike(profiles.username, `%${search}%`) : undefined
 
   const [users, [{ total }]] = await Promise.all([
     db
       .select({
-        id: user.id,
-        name: user.name,
-        email: user.email,
         username: profiles.username,
-        phoneNumber: profiles.phoneNumber,
-        background: profiles.background,
-        bio: profiles.bio,
-        profilePicture: profiles.profilePicture,
-        suspended: user.suspended,
-        suspensionReason: user.suspensionReason,
-        createdAt: user.createdAt,
       })
       .from(user)
       .leftJoin(profiles, eq(profiles.userId, user.id))
@@ -66,7 +42,12 @@ export async function GET(request: Request) {
       .where(where),
   ])
 
-  return NextResponse.json({ users, total, page, pageSize: PAGE_SIZE })
+  return NextResponse.json({
+    users: users.map(({ username }) => ({ username })),
+    total,
+    page,
+    pageSize: PAGE_SIZE,
+  })
 }
 
 export async function POST(request: Request) {
@@ -155,42 +136,13 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: "Admin accounts cannot be deleted here" }, { status: 400 })
     }
 
-    await db.transaction(async (tx) => {
-      const ownedPosts = await tx
-        .select({ id: posts.id })
-        .from(posts)
-        .where(eq(posts.userId, userId))
-      const postIds = ownedPosts.map((post) => post.id)
-      const ownedPolls = postIds.length
-        ? await tx.select({ id: polls.id }).from(polls).where(inArray(polls.postId, postIds))
-        : []
-      const pollIds = ownedPolls.map((poll) => poll.id)
-
-      if (pollIds.length) {
-        await tx
-          .delete(pollVotes)
-          .where(or(eq(pollVotes.userId, userId), inArray(pollVotes.pollId, pollIds)))
-        await tx.delete(pollOptions).where(inArray(pollOptions.pollId, pollIds))
-        await tx.delete(polls).where(inArray(polls.id, pollIds))
-      } else {
-        await tx.delete(pollVotes).where(eq(pollVotes.userId, userId))
-      }
-
-      if (postIds.length) {
-        await tx
-          .delete(postLikes)
-          .where(or(eq(postLikes.userId, userId), inArray(postLikes.postId, postIds)))
-        await tx.delete(posts).where(inArray(posts.id, postIds))
-      } else {
-        await tx.delete(postLikes).where(eq(postLikes.userId, userId))
-      }
-
-      await tx.delete(taskCompletions).where(eq(taskCompletions.userId, userId))
-      await tx.delete(withdrawals).where(eq(withdrawals.userId, userId))
-      await tx.delete(profiles).where(eq(profiles.userId, userId))
-      await tx.delete(verification).where(eq(verification.identifier, target.email))
-      await tx.delete(user).where(eq(user.id, userId))
-    })
+    try {
+      const closed = await closeAccount(userId, "admin")
+      if (!closed) return NextResponse.json({ error: "User not found" }, { status: 404 })
+    } catch (error) {
+      console.error("Admin account closure failed:", error)
+      return NextResponse.json({ error: "Could not delete user" }, { status: 500 })
+    }
 
     return NextResponse.json({ ok: true })
 }

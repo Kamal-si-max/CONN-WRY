@@ -12,9 +12,20 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ||
+      process.env.BETTER_AUTH_URL ||
+      "https://connwry.com",
+  ),
   title: "Conn-Wry — Get paid for simple marketing tasks",
   description: "Conn-Wry is the marketing platform where you earn real money completing quick tasks, sharing, and referring friends. Sign up free and cash out from $10.",
-
+  openGraph: {
+    type: "website",
+    siteName: "CONN-WRY",
+    title: "Conn-Wry — Get paid for simple marketing tasks",
+    description:
+      "Conn-Wry is the marketing platform where you earn real money completing quick tasks, sharing, and referring friends.",
+  },
   icons: {
     icon: "/icon.png",
     shortcut: "/icon.png",

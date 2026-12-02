@@ -6,6 +6,8 @@ import {
   serial,
   integer,
   numeric,
+  index,
+  uniqueIndex,
 } from "drizzle-orm/pg-core"
 
 // ---------- Better Auth tables (do not rename columns) ----------
@@ -61,6 +63,22 @@ export const verification = pgTable("verification", {
   updatedAt: timestamp("updatedAt").defaultNow(),
 })
 
+export const accountClosures = pgTable(
+  "account_closures",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("userId").notNull(),
+    username: text("username").notNull(),
+    accountCreatedAt: timestamp("accountCreatedAt").notNull(),
+    closedAt: timestamp("closedAt").notNull().defaultNow(),
+    closedBy: text("closedBy").notNull().default("user"),
+  },
+  (table) => [
+    uniqueIndex("account_closures_user_id_unique").on(table.userId),
+    index("account_closures_closed_at_idx").on(table.closedAt),
+  ],
+)
+
 // ---------- App tables ----------
 export const profiles = pgTable("profiles", {
   id: serial("id").primaryKey(),
@@ -69,7 +87,7 @@ export const profiles = pgTable("profiles", {
   username: text("username").unique(),
   phoneNumber: text("phoneNumber"),
   background: text("background"),
-  bio: text("bio"),
+  bio: text("bio").unique(),
   profilePicture: text("profilePicture"),
   referredBy: text("referredBy"),
   createdAt: timestamp("createdAt").notNull().defaultNow(),

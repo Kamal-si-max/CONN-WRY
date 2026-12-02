@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server"
-import { eq } from "drizzle-orm"
+import { eq, inArray } from "drizzle-orm"
 
 import { getActiveUser } from "@/lib/active-session"
 import { db } from "@/lib/db"
@@ -14,38 +14,45 @@ export async function DELETE(req: Request, context: { params: Promise<{ id: stri
   }
 
   const postId = Number(id)
-  if (Number.isNaN(postId)) {
+  if (!Number.isSafeInteger(postId) || postId < 1) {
     return NextResponse.json({ error: "Invalid post id" }, { status: 400 })
   }
 
-  const post = await db
-    .select()
-    .from(posts)
-    .where(eq(posts.id, postId))
-    .then((rows) => rows[0])
+  const result = await db.transaction(async (tx) => {
+    const [post] = await tx
+      .select({ userId: posts.userId })
+      .from(posts)
+      .where(eq(posts.id, postId))
+      .limit(1)
 
-  if (!post) {
+    if (!post) return "not_found" as const
+    if (post.userId !== activeUser.id) {
+      return "forbidden" as const
+    }
+
+    const postPolls = await tx
+      .select({ id: polls.id })
+      .from(polls)
+      .where(eq(polls.postId, postId))
+    const pollIds = postPolls.map(({ id }) => id)
+
+    if (pollIds.length > 0) {
+      await tx.delete(pollVotes).where(inArray(pollVotes.pollId, pollIds))
+      await tx.delete(pollOptions).where(inArray(pollOptions.pollId, pollIds))
+      await tx.delete(polls).where(inArray(polls.id, pollIds))
+    }
+
+    await tx.delete(postLikes).where(eq(postLikes.postId, postId))
+    await tx.delete(posts).where(eq(posts.id, postId))
+    return "deleted" as const
+  })
+
+  if (result === "not_found") {
     return NextResponse.json({ error: "Post not found" }, { status: 404 })
   }
-
-  if (post.userId !== activeUser.id) {
+  if (result === "forbidden") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 })
   }
-
-  const poll = await db
-    .select()
-    .from(polls)
-    .where(eq(polls.postId, postId))
-    .then((rows) => rows[0])
-
-  if (poll) {
-    await db.delete(pollVotes).where(eq(pollVotes.pollId, poll.id))
-    await db.delete(pollOptions).where(eq(pollOptions.pollId, poll.id))
-    await db.delete(polls).where(eq(polls.id, poll.id))
-  }
-
-  await db.delete(postLikes).where(eq(postLikes.postId, postId))
-  await db.delete(posts).where(eq(posts.id, postId))
 
   return NextResponse.json({ success: true })
 }

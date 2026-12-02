@@ -23,6 +23,8 @@ export default function EditProfilePage() {
   const [profilePicture, setProfilePicture] = useState("")
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [closingAccount, setClosingAccount] = useState(false)
+  const [closeError, setCloseError] = useState<string | null>(null)
 
   useEffect(() => {
   async function loadProfile() {
@@ -78,6 +80,31 @@ export default function EditProfilePage() {
       setError("Could not update profile")
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function handleCloseAccount() {
+    const confirmed = window.confirm(
+      "Permanently close your account? Your profile, posts, task history, and withdrawal history will be deleted. This cannot be undone.",
+    )
+    if (!confirmed) return
+
+    setClosingAccount(true)
+    setCloseError(null)
+    try {
+      const response = await fetch("/api/account/close", { method: "POST" })
+      const result = await response.json()
+      if (!response.ok) {
+        setCloseError(result.error ?? "Could not close your account.")
+        return
+      }
+
+      router.replace("/")
+      router.refresh()
+    } catch {
+      setCloseError("Could not close your account. Check your connection and try again.")
+    } finally {
+      setClosingAccount(false)
     }
   }
 
@@ -202,6 +229,25 @@ export default function EditProfilePage() {
               </Avatar>
             </div>
           </form>
+
+          <section className="mt-10 border-t border-rose-200 pt-6">
+            <h2 className="font-semibold text-rose-900">Close account</h2>
+            <p className="mt-1 max-w-2xl text-sm text-slate-600">
+              This permanently removes your account and its associated app data. A minimal closure record is retained for account activity reporting.
+            </p>
+            {closeError && (
+              <p className="mt-3 text-sm text-destructive" role="alert">{closeError}</p>
+            )}
+            <Button
+              type="button"
+              variant="destructive"
+              className="mt-4"
+              disabled={closingAccount}
+              onClick={() => void handleCloseAccount()}
+            >
+              {closingAccount ? "Closing account..." : "Close my account"}
+            </Button>
+          </section>
         </div>
       </main>
     </div>

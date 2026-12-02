@@ -1,8 +1,9 @@
 ﻿"use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
-import { ThumbsDown, ThumbsUp } from "lucide-react"
+import { MoreHorizontal, Share2, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react"
+import { toast } from "sonner"
 
 type PollOption = {
   id: number
@@ -27,6 +28,7 @@ type Post = {
   likes: number
   dislikes: number
   userReaction: "like" | "dislike" | null
+  canDelete: boolean
 }
 
 type PostsResponse = {
@@ -37,7 +39,11 @@ type PostsResponse = {
 export function Feed() {
   const [posts, setPosts] = useState<Post[]>([])
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
+  const [postPermissionsLoaded, setPostPermissionsLoaded] = useState(false)
   const [saving, setSaving] = useState<Record<number, boolean>>({})
+  const [openMenuPostId, setOpenMenuPostId] = useState<number | null>(null)
+  const [deletingPostId, setDeletingPostId] = useState<number | null>(null)
+  const postMenuRef = useRef<HTMLDivElement>(null)
 
   const CACHE_KEY = "feed.posts.v1"
 
@@ -48,7 +54,28 @@ export function Feed() {
   }
 
   useEffect(() => {
+    if (openMenuPostId === null) return
+
+    function handlePointerDown(event: PointerEvent) {
+      if (!postMenuRef.current?.contains(event.target as Node)) {
+        setOpenMenuPostId(null)
+      }
+    }
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setOpenMenuPostId(null)
+    }
+
+    document.addEventListener("pointerdown", handlePointerDown)
+    document.addEventListener("keydown", handleKeyDown)
+    return () => {
+      document.removeEventListener("pointerdown", handlePointerDown)
+      document.removeEventListener("keydown", handleKeyDown)
+    }
+  }, [openMenuPostId])
+
+  useEffect(() => {
     async function loadPosts() {
+      setPostPermissionsLoaded(false)
       try {
         const res = await fetch("/api/posts?limit=10", {
           cache: "no-store",
@@ -60,6 +87,7 @@ export function Feed() {
 
         setPosts(data.posts)
         setCurrentUserId(data.currentUserId)
+        setPostPermissionsLoaded(true)
 
         saveCache(data.posts)
       } catch (err) {
@@ -172,6 +200,61 @@ export function Feed() {
     }))
   }
 }
+
+  async function sharePost(post: Post) {
+    const url = new URL(`/posts/${post.id}`, window.location.origin).toString()
+    setOpenMenuPostId(null)
+
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({
+          title: "CONN-WRY post",
+          text: post.content || "View this post on CONN-WRY",
+          url,
+        })
+        toast.success("Post shared")
+        return
+      }
+
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard access is unavailable")
+      }
+      await navigator.clipboard.writeText(url)
+      toast.success("Post link copied")
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return
+      console.error("Could not share post:", error)
+      toast.error("Could not share this post. Please try again.")
+    }
+  }
+
+  async function deletePost(postId: number) {
+    if (!window.confirm("Delete this post and its poll and reactions? This cannot be undone.")) {
+      return
+    }
+
+    setOpenMenuPostId(null)
+    setDeletingPostId(postId)
+    try {
+      const response = await fetch(`/api/posts/${postId}`, { method: "DELETE" })
+      if (!response.ok) {
+        const result = await response.json().catch(() => null)
+        throw new Error(result?.error ?? "Could not delete post")
+      }
+
+      setPosts((current) => {
+        const next = current.filter((post) => post.id !== postId)
+        saveCache(next)
+        return next
+      })
+      toast.success("Post deleted")
+    } catch (error) {
+      console.error("Could not delete post:", error)
+      toast.error(error instanceof Error ? error.message : "Could not delete post")
+    } finally {
+      setDeletingPostId(null)
+    }
+  }
 
   async function handlePollVote(postId: number, pollId: number, optionId: number) {
     if (!currentUserId) {
@@ -290,7 +373,7 @@ export function Feed() {
               key={post.id}
               className="rounded-[1.5rem] border border-slate-200/80 bg-white/90 p-5 shadow-sm shadow-slate-900/5"
             >
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <div className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-500 text-sm font-semibold text-white shadow-sm shadow-emerald-500/20">
                     {post.userName?.[0] ?? "U"}
@@ -301,6 +384,50 @@ export function Feed() {
                       {post.createdAt ? new Date(post.createdAt).toLocaleString() : ""}
                     </p>
                   </div>
+                </div>
+                <div
+                  ref={openMenuPostId === post.id ? postMenuRef : null}
+                  className="relative shrink-0"
+                >
+                  <button
+                    type="button"
+                    aria-label="Post actions"
+                    aria-expanded={openMenuPostId === post.id}
+                    onClick={() =>
+                      setOpenMenuPostId((current) =>
+                        current === post.id ? null : post.id,
+                      )
+                    }
+                    disabled={deletingPostId === post.id}
+                    className="inline-flex size-11 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 disabled:opacity-50"
+                  >
+                    <MoreHorizontal className="size-5" aria-hidden="true" />
+                  </button>
+                  {openMenuPostId === post.id && (
+                    <div
+                      aria-label="Post actions"
+                      className="absolute right-0 top-full z-20 mt-1 w-48 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg shadow-slate-900/10"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => void sharePost(post)}
+                        className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                      >
+                        <Share2 className="size-4" aria-hidden="true" />
+                        Share post
+                      </button>
+                      {postPermissionsLoaded && post.canDelete && (
+                          <button
+                            type="button"
+                            onClick={() => void deletePost(post.id)}
+                            className="flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm text-red-600 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                          >
+                            <Trash2 className="size-4" aria-hidden="true" />
+                            Delete post
+                          </button>
+                        )}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -342,7 +469,7 @@ export function Feed() {
                     variant="outline"
                     size="sm"
                     disabled={saving[post.id]}
-                    className={`gap-2 ${post.userReaction === "like" ? "border-emerald-500 bg-emerald-500 text-white hover:bg-emerald-600" : "border-slate-200 text-slate-700 hover:bg-slate-100"}`}
+                    className={`min-h-11 gap-2 ${post.userReaction === "like" ? "border-emerald-500 bg-emerald-500 text-white hover:bg-emerald-600" : "border-slate-200 text-slate-700 hover:bg-slate-100"}`}
                     onClick={() => handleReaction(post.id, "like")}
                   >
                     <ThumbsUp className="size-4" />
@@ -352,35 +479,12 @@ export function Feed() {
                     variant="outline"
                     size="sm"
                     disabled={saving[post.id]}
-                    className={`gap-2 ${post.userReaction === "dislike" ? "border-red-500 bg-red-500 text-white hover:bg-red-600" : "border-slate-200 text-slate-700 hover:bg-slate-100"}`}
+                    className={`min-h-11 gap-2 ${post.userReaction === "dislike" ? "border-red-500 bg-red-500 text-white hover:bg-red-600" : "border-slate-200 text-slate-700 hover:bg-slate-100"}`}
                     onClick={() => handleReaction(post.id, "dislike")}
                   >
                     <ThumbsDown className="size-4" />
                     Dislike
                   </Button>
-                  {currentUserId === post.userId && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive"
-                      onClick={async () => {
-                        const res = await fetch(`/api/posts/${post.id}`, {
-                          method: "DELETE",
-                        })
-                        if (res.ok) {
-                          setPosts((current) => {
-                            const next = current.filter((item) => item.id !== post.id)
-                            saveCache(next)
-                            return next
-                          })
-                        } else {
-                          alert("Unable to delete post")
-                        }
-                      }}
-                    >
-                      Delete
-                    </Button>
-                  )}
                 </div>
               </div>
             </article>

@@ -54,7 +54,7 @@ export default function PageTransition({
                 priority
               />
 
-              <div className="h-10 w-10 rounded-full border-4 border-violet-600 border-t-transparent animate-spin" />
+              <div className="h-10 w-10 rounded-full border-4 border-blue-600 border-t-transparent animate-spin" />
 
               <p className="font-semibold tracking-wide text-slate-700">
                 Loading...

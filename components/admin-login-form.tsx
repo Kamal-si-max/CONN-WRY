@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import Link from "next/link"
 import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -26,7 +27,7 @@ export function AdminLoginForm() {
         return
       }
 
-      const response = await fetch("/api/admin/users?page=1")
+      const response = await fetch("/api/admin/activity?page=1")
       if (response.status === 403) {
         await authClient.signOut()
         setError("This account is not authorized for admin access.")
@@ -37,6 +38,7 @@ export function AdminLoginForm() {
         return
       }
 
+      router.replace("/admin/dashboard")
       router.refresh()
     } catch {
       setError("Could not sign in. Please try again.")
@@ -73,6 +75,12 @@ export function AdminLoginForm() {
       <Button type="submit" disabled={loading} className="mt-2">
         {loading ? "Checking access..." : "Admin Sign in"}
       </Button>
+      <Link
+        href="/forgot-password"
+        className="text-center text-sm font-medium underline-offset-4 hover:underline"
+      >
+        Forgot password?
+      </Link>
     </form>
   )
 }
@@ -82,6 +90,7 @@ export function AdminSignOutButton() {
 
   async function signOut() {
     await authClient.signOut()
+    router.replace("/sign-in")
     router.refresh()
   }
 

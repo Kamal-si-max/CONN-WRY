@@ -106,8 +106,17 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
           ? "Please wait..."
           : isSignUp
             ? "Create free account"
-            : "Sign in"}
+            : "User Login"}
       </Button>
+
+      {!isSignUp && (
+        <Link
+          href="/forgot-password"
+          className="text-center text-sm font-medium text-foreground underline-offset-4 hover:underline"
+        >
+          Forgot password?
+        </Link>
+      )}
 
       <p className="text-center text-sm text-muted-foreground">
         {isSignUp ? "Already have an account? " : "New to Conn-Wry? "}
