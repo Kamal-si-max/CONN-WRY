@@ -73,13 +73,17 @@ confirmation remains generic to avoid revealing whether an email is registered.
 ```text
 RESEND_API_KEY=re_...
 RESEND_FROM_EMAIL=Conn-Wry <security@your-verified-domain.com>
-BETTER_AUTH_URL=https://your-production-domain
-BETTER_AUTH_TRUSTED_ORIGINS=https://your-production-domain
+BETTER_AUTH_URL=https://www.connwry.com
+BETTER_AUTH_TRUSTED_ORIGINS=https://connwry.com,https://www.connwry.com
 ```
 
 Keep the Resend API key private; never prefix it with `NEXT_PUBLIC_` or commit it.
 Restart the local Next.js server after changing `.env.local`. The reset email
 link opens `/reset-password` to set and confirm a new password.
+
+For Vercel Production, set `BETTER_AUTH_URL` and `NEXT_PUBLIC_SITE_URL` to
+`https://www.connwry.com`. Both `https://connwry.com` and
+`https://www.connwry.com` are trusted auth origins.
 
 For Vercel preview/branch deployments, Better Auth trusts the exact origins
 provided by Vercel's `VERCEL_URL` and `VERCEL_BRANCH_URL` variables. If a custom
