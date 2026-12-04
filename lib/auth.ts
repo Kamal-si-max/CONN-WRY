@@ -39,6 +39,8 @@ const trustedOrigins = Array.from(
       toOrigin(process.env.VERCEL_BRANCH_URL),
       toOrigin(process.env.VERCEL_PROJECT_PRODUCTION_URL),
       ...configuredTrustedOrigins,
+      "https://connwry.com",
+      "https://www.connwry.com",
       "http://localhost:3000",
     ].filter((origin): origin is string => Boolean(origin)),
   ),

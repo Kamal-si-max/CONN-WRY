@@ -125,11 +125,13 @@ the Resend sender and API key.
 
 For local development, use `BETTER_AUTH_URL=http://localhost:3000` and
 `NEXT_PUBLIC_SITE_URL=http://localhost:3000`. In the Vercel Production
-environment, set both to `https://connwry.com`. Set
-`BETTER_AUTH_TRUSTED_ORIGINS` to the exact production origin and any required
-development/preview origins; do not use a wildcard. Better Auth uses
-`BETTER_AUTH_URL` for its base URL, and password-reset requests use the current
-site origin for their reset callback.
+environment, set both to your canonical domain (for example,
+`https://www.connwry.com`). Set `BETTER_AUTH_TRUSTED_ORIGINS` to
+`https://connwry.com,https://www.connwry.com` and add any required
+development/preview origins; do not use a wildcard. Both production domain
+aliases are trusted by the server. Better Auth uses `BETTER_AUTH_URL` for its
+base URL, and password-reset requests use the current site origin for their
+reset callback.
 
 Add `connwry.com` to the Vercel project's Domains settings and follow the exact
 DNS records and domain verification instructions Vercel presents. No DNS
