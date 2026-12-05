@@ -115,6 +115,23 @@ export const events = pgTable("events", {
   createdAt: timestamp("createdAt").notNull().defaultNow(),
 })
 
+export const eventRegistrations = pgTable(
+  "event_registrations",
+  {
+    id: serial("id").primaryKey(),
+    eventId: integer("eventId")
+      .notNull()
+      .references(() => events.id, { onDelete: "cascade" }),
+    userId: text("userId")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    createdAt: timestamp("createdAt").notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex("event_registrations_event_user_unique").on(table.eventId, table.userId),
+  ],
+)
+
 export const taskCompletions = pgTable("task_completions", {
   id: serial("id").primaryKey(),
   userId: text("userId").notNull(),

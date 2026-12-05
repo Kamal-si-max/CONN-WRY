@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server"
-import { asc } from "drizzle-orm"
+import { asc, count } from "drizzle-orm"
 import { getAdminUser } from "@/lib/admin-auth"
 import { db } from "@/lib/db"
-import { events } from "@/lib/db/schema"
+import { eventRegistrations, events } from "@/lib/db/schema"
 
 const categories = ["Sports", "Learning", "AI Training", "Challenges", "Other"]
 const statuses = ["Open", "Upcoming", "Closed"]
@@ -11,8 +11,20 @@ export async function GET() {
   if (!(await getAdminUser())) {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 })
   }
-  const rows = await db.select().from(events).orderBy(asc(events.date))
-  return NextResponse.json({ events: rows })
+  const [rows, registrationCounts] = await Promise.all([
+    db.select().from(events).orderBy(asc(events.date)),
+    db
+      .select({ eventId: eventRegistrations.eventId, total: count() })
+      .from(eventRegistrations)
+      .groupBy(eventRegistrations.eventId),
+  ])
+  const counts = new Map(registrationCounts.map((row) => [row.eventId, row.total]))
+  return NextResponse.json({
+    events: rows.map((event) => ({
+      ...event,
+      responseCount: counts.get(event.id) ?? 0,
+    })),
+  })
 }
 
 export async function POST(request: Request) {

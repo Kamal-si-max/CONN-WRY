@@ -47,6 +47,7 @@ type HostedEvent = {
   description: string
   date: string
   status: "Open" | "Upcoming" | "Closed"
+  responseCount: number
 }
 
 type TaskFields = {
@@ -543,7 +544,7 @@ export function AdminPortal({ adminEmail }: { adminEmail: string }) {
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <h3 className="font-semibold text-slate-950">{hostedEvent.title}</h3>
-                      <p className="mt-1 text-sm text-slate-600">{hostedEvent.category} · {hostedEvent.date}</p>
+                      <p className="mt-1 text-sm text-slate-600">{hostedEvent.category} · {hostedEvent.date} · {hostedEvent.responseCount} responses</p>
                     </div>
                     <span className="text-sm text-slate-600">{hostedEvent.status}</span>
                   </div>

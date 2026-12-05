@@ -2,79 +2,22 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Calendar, Tag, Clock, ChevronRight, ArrowLeft } from "lucide-react";
+import { Calendar, Tag, Clock, ChevronRight, ArrowLeft, Users } from "lucide-react";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 type Category = "All" | "Sports" | "Learning" | "AI Training" | "Challenges" | "Other";
 
 interface Event {
-  id: number | string;
+  id: number;
   title: string;
   category: Exclude<Category, "All">;
   description: string;
   date: string;
   status: "Open" | "Upcoming" | "Closed";
+  responseCount: number;
+  joined: boolean;
 }
-
-// ─── Static data (replace with API/DB later) ──────────────────────────────────
-
-const EVENTS: Event[] = [
-  {
-    id: 1,
-    title: "CONN-WRY AI Caption Challenge",
-    category: "AI Training",
-    description:
-      "Write creative captions for AI-generated images to help train the next generation of vision models.",
-    date: "Aug 20, 2026",
-    status: "Open",
-  },
-  {
-    id: 2,
-    title: "Social Media Marketing Sprint",
-    category: "Challenges",
-    description:
-      "Create and share a brand post for our partner campaign. Top submissions earn a bonus reward.",
-    date: "Aug 22, 2026",
-    status: "Open",
-  },
-  {
-    id: 3,
-    title: "Digital Marketing Fundamentals Workshop",
-    category: "Learning",
-    description:
-      "A structured learning event covering SEO, social ads, and content strategy. Earn a certificate.",
-    date: "Sep 1, 2026",
-    status: "Upcoming",
-  },
-  {
-    id: 4,
-    title: "Cricket Fan Engagement Challenge",
-    category: "Sports",
-    description:
-      "Share match predictions, clips, and reactions. Top creators earn platform credits and prizes.",
-    date: "Sep 5, 2026",
-    status: "Upcoming",
-  },
-  {
-    id: 5,
-    title: "Feedback & Rating Marathon",
-    category: "Other",
-    description:
-      "Review a set of app experiences and provide detailed feedback to help product teams improve.",
-    date: "Jul 30, 2026",
-    status: "Closed",
-  },
-  {
-    id: 6,
-    title: "AI Image Annotation Hackathon",
-    category: "AI Training",
-    description:
-      "Label and annotate real-world images for a leading AI research project. Top contributors get bonuses.",
-    date: "Sep 10, 2026",
-    status: "Upcoming",
-  },
-];
 
 const CATEGORIES: Category[] = ["All", "Sports", "Learning", "AI Training", "Challenges", "Other"];
 
@@ -89,6 +32,10 @@ const STATUS_STYLES: Record<Event["status"], string> = {
 export default function EventsPage() {
   const [activeCategory, setActiveCategory] = useState<Category>("All");
   const [hostedEvents, setHostedEvents] = useState<Event[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadingEventId, setLoadingEventId] = useState<number | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [responseMessage, setResponseMessage] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -99,17 +46,46 @@ export default function EventsPage() {
         if (active) setHostedEvents(result.events)
       })
       .catch(() => {
-        if (active) setHostedEvents([])
+        if (active) setLoadError("Could not load events. Please refresh and try again.")
+      })
+      .finally(() => {
+        if (active) setLoading(false)
       })
     return () => { active = false }
   }, [])
 
-  const allEvents = [...EVENTS, ...hostedEvents];
-
   const filtered =
     activeCategory === "All"
-      ? allEvents
-      : allEvents.filter((e) => e.category === activeCategory);
+      ? hostedEvents
+      : hostedEvents.filter((e) => e.category === activeCategory);
+
+  async function joinEvent(eventId: number) {
+    setLoadingEventId(eventId)
+    setResponseMessage(null)
+    try {
+      const response = await fetch(`/api/events/${eventId}/rsvp`, { method: "POST" })
+      const result = await response.json() as { error?: string; responseCount?: number }
+      if (!response.ok) {
+        setResponseMessage(
+          response.status === 401
+            ? "Please sign in before joining an event."
+            : result.error ?? "Could not join this event. Please try again.",
+        )
+        return
+      }
+
+      setHostedEvents((current) => current.map((event) =>
+        event.id === eventId
+          ? { ...event, joined: true, responseCount: result.responseCount ?? event.responseCount }
+          : event,
+      ))
+      setResponseMessage("You have joined the event.")
+    } catch {
+      setResponseMessage("Could not join this event. Please try again.")
+    } finally {
+      setLoadingEventId(null)
+    }
+  }
 
   return (
     <div>
@@ -157,7 +133,12 @@ export default function EventsPage() {
       </div>
 
       {/* Event cards */}
-      {filtered.length === 0 ? (
+      {responseMessage && <p className="mb-4 text-sm text-slate-700" role="status">{responseMessage}</p>}
+      {loadError ? (
+        <p className="rounded-2xl bg-white p-6 text-sm text-red-700" role="alert">{loadError}</p>
+      ) : loading ? (
+        <p className="rounded-2xl bg-white p-6 text-sm text-slate-600" role="status">Loading events...</p>
+      ) : filtered.length === 0 ? (
         <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-slate-200 bg-white py-20 text-center">
           <Calendar className="size-10 text-slate-300" />
           <p className="text-base font-medium text-slate-500">No events in this category yet.</p>
@@ -197,18 +178,23 @@ export default function EventsPage() {
                   <Clock className="size-3.5" aria-hidden="true" />
                   {new Date(event.date).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" })}
                 </span>
+                <span className="flex items-center gap-1 text-xs text-slate-400" aria-label={`${event.responseCount} attendees`}>
+                  <Users className="size-3.5" aria-hidden="true" />
+                  {event.responseCount}
+                </span>
                 <button
                   type="button"
-                  disabled={event.status === "Closed"}
+                  disabled={event.status === "Closed" || event.joined || loadingEventId !== null}
+                  onClick={() => void joinEvent(event.id)}
                   className={[
                     "flex items-center gap-1 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors",
-                    event.status === "Closed"
+                    event.status === "Closed" || event.joined || loadingEventId !== null
                       ? "cursor-not-allowed text-slate-400"
                       : "bg-blue-600 text-white hover:bg-blue-700",
                   ].join(" ")}
                 >
-                  {event.status === "Closed" ? "Ended" : "View / Join"}
-                  {event.status !== "Closed" && <ChevronRight className="size-3.5" aria-hidden="true" />}
+                  {event.status === "Closed" ? "Ended" : event.joined ? "Joined" : loadingEventId === event.id ? "Joining..." : "Join event"}
+                  {event.status !== "Closed" && !event.joined && <ChevronRight className="size-3.5" aria-hidden="true" />}
                 </button>
               </div>
             </div>
