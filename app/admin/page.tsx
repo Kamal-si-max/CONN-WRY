@@ -25,7 +25,7 @@ export default async function AdminPage() {
         {!hasConfiguredAdmins() ? (
           <p className="mt-6 rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
             Admin access is not configured. Set a valid server-side ADMIN_EMAIL
-            environment variable before signing in.
+            or ADMIN_EMAILS environment variable before signing in.
           </p>
         ) : session?.user ? (
           <div className="mt-6 space-y-4">

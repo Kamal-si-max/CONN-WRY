@@ -25,8 +25,10 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 ## Admin user management
 
 Set the server-side `ADMIN_EMAIL` environment variable to the email address of
-an existing account that should have admin access. Comparisons are trimmed and
-case-insensitive. An invalid or missing value disables admin access.
+an existing account that should have admin access. For multiple admins, use
+`ADMIN_EMAILS` with comma-separated email addresses. Comparisons are trimmed and
+case-insensitive. Invalid entries are ignored; missing or invalid values disable
+admin access.
 
 For local development, add `ADMIN_EMAIL=your-existing-account@example.com` to
 `.env.local` (replace the example with the email used by your registered

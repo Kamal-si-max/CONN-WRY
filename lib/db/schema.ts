@@ -105,6 +105,16 @@ export const tasks = pgTable("tasks", {
   createdAt: timestamp("createdAt").notNull().defaultNow(),
 })
 
+export const events = pgTable("events", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  category: text("category").notNull(),
+  description: text("description").notNull(),
+  date: text("date").notNull(),
+  status: text("status").notNull().default("Upcoming"),
+  createdAt: timestamp("createdAt").notNull().defaultNow(),
+})
+
 export const taskCompletions = pgTable("task_completions", {
   id: serial("id").primaryKey(),
   userId: text("userId").notNull(),

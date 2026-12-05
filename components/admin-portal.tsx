@@ -40,6 +40,15 @@ type Task = {
   createdAt: string
 }
 
+type HostedEvent = {
+  id: number
+  title: string
+  category: string
+  description: string
+  date: string
+  status: "Open" | "Upcoming" | "Closed"
+}
+
 type TaskFields = {
   title: string
   description: string
@@ -58,6 +67,94 @@ const emptyTask: TaskFields = {
   estMinutes: "5",
   actionUrl: "",
   active: true,
+}
+
+type EventFields = {
+  title: string
+  category: string
+  description: string
+  date: string
+  status: HostedEvent["status"]
+}
+
+const emptyEvent: EventFields = {
+  title: "",
+  category: "Other",
+  description: "",
+  date: "",
+  status: "Upcoming",
+}
+
+function EventEditor({ onSaved }: { onSaved: () => void }) {
+  const [fields, setFields] = useState<EventFields>(emptyEvent)
+  const [saving, setSaving] = useState(false)
+  const [message, setMessage] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  function update<K extends keyof EventFields>(key: K, value: EventFields[K]) {
+    setFields((current) => ({ ...current, [key]: value }))
+  }
+
+  async function save(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setSaving(true)
+    setMessage(null)
+    setFailed(false)
+    try {
+      const response = await fetch("/api/admin/events", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(fields),
+      })
+      const result = await response.json()
+      if (!response.ok) {
+        setFailed(true)
+        setMessage(result.error ?? "Could not publish event")
+        return
+      }
+      setMessage("Event published")
+      setFields(emptyEvent)
+      onSaved()
+    } catch {
+      setFailed(true)
+      setMessage("Could not publish event")
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="space-y-1.5">
+        <Label htmlFor="event-title">Event title</Label>
+        <Input id="event-title" value={fields.title} onChange={(event) => update("title", event.target.value)} required maxLength={120} />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="event-category">Category</Label>
+        <select id="event-category" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={fields.category} onChange={(event) => update("category", event.target.value)}>
+          {["Sports", "Learning", "AI Training", "Challenges", "Other"].map((category) => <option key={category}>{category}</option>)}
+        </select>
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="event-date">Event date</Label>
+        <Input id="event-date" type="date" value={fields.date} onChange={(event) => update("date", event.target.value)} required />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="event-status">Status</Label>
+        <select id="event-status" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={fields.status} onChange={(event) => update("status", event.target.value as HostedEvent["status"])}>
+          {["Upcoming", "Open", "Closed"].map((status) => <option key={status}>{status}</option>)}
+        </select>
+      </div>
+      <div className="space-y-1.5 sm:col-span-2 xl:col-span-3">
+        <Label htmlFor="event-description">Description</Label>
+        <Textarea id="event-description" value={fields.description} onChange={(event) => update("description", event.target.value)} required maxLength={2000} />
+      </div>
+      <div className="flex flex-wrap items-end gap-2">
+        <Button type="submit" disabled={saving}>{saving ? "Publishing..." : "Publish event"}</Button>
+        {message && <p className={`text-xs ${failed ? "text-destructive" : "text-emerald-700"}`} role="status">{message}</p>}
+      </div>
+    </form>
+  )
 }
 
 function TaskEditor({
@@ -225,10 +322,11 @@ function WithdrawalCard({
 }
 
 export function AdminPortal({ adminEmail }: { adminEmail: string }) {
-  const [tab, setTab] = useState<"overview" | "users" | "withdrawals" | "tasks">("overview")
+  const [tab, setTab] = useState<"overview" | "users" | "withdrawals" | "tasks" | "events">("overview")
   const [overview, setOverview] = useState<Overview | null>(null)
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([])
   const [tasks, setTasks] = useState<Task[]>([])
+  const [events, setEvents] = useState<HostedEvent[]>([])
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -274,6 +372,21 @@ export function AdminPortal({ adminEmail }: { adminEmail: string }) {
     }
   }, [])
 
+  const loadEvents = useCallback(async () => {
+    setLoading(true)
+    try {
+      const response = await fetch("/api/admin/events")
+      const result = await response.json()
+      if (!response.ok) throw new Error(result.error ?? "Could not load events")
+      setEvents(result.events as HostedEvent[])
+      setError(null)
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Could not load events")
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
   useEffect(() => {
     void loadOverview()
   }, [loadOverview])
@@ -281,13 +394,15 @@ export function AdminPortal({ adminEmail }: { adminEmail: string }) {
   useEffect(() => {
     if (tab === "withdrawals") void loadWithdrawals()
     if (tab === "tasks") void loadTasks()
-  }, [tab, loadTasks, loadWithdrawals])
+    if (tab === "events") void loadEvents()
+  }, [tab, loadTasks, loadWithdrawals, loadEvents])
 
   const tabs = [
     ["overview", "Overview"],
     ["users", "Users"],
     ["withdrawals", `Withdrawals${overview?.pendingWithdrawals ? ` (${overview.pendingWithdrawals})` : ""}`],
     ["tasks", "Tasks"],
+    ["events", "Events"],
   ] as const
 
   return (
@@ -403,6 +518,37 @@ export function AdminPortal({ adminEmail }: { adminEmail: string }) {
                   task={task}
                   onSaved={() => { void loadTasks(); void loadOverview() }}
                 />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {tab === "events" && (
+          <section>
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-semibold text-slate-950">Hosted events</h2>
+                <p className="text-sm text-slate-600">Publish events to the website’s Events page.</p>
+              </div>
+              <a href="/events" className="text-sm font-medium text-blue-700 underline underline-offset-4">View Events page</a>
+            </div>
+            <div className="mb-5">
+              <EventEditor onSaved={() => void loadEvents()} />
+            </div>
+            {loading && <p className="mb-3 text-sm text-slate-600">Loading events...</p>}
+            {!loading && events.length === 0 && <p className="rounded-2xl bg-white p-6 text-sm text-slate-600">No admin-published events yet.</p>}
+            <div className="space-y-3">
+              {events.map((hostedEvent) => (
+                <article key={hostedEvent.id} className="rounded-2xl border border-slate-200 bg-white p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <h3 className="font-semibold text-slate-950">{hostedEvent.title}</h3>
+                      <p className="mt-1 text-sm text-slate-600">{hostedEvent.category} · {hostedEvent.date}</p>
+                    </div>
+                    <span className="text-sm text-slate-600">{hostedEvent.status}</span>
+                  </div>
+                  <p className="mt-2 text-sm text-slate-600">{hostedEvent.description}</p>
+                </article>
               ))}
             </div>
           </section>

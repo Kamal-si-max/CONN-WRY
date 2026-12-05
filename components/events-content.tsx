@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Calendar, Tag, Clock, ChevronRight, ArrowLeft } from "lucide-react";
 
@@ -9,7 +9,7 @@ import { Calendar, Tag, Clock, ChevronRight, ArrowLeft } from "lucide-react";
 type Category = "All" | "Sports" | "Learning" | "AI Training" | "Challenges" | "Other";
 
 interface Event {
-  id: number;
+  id: number | string;
   title: string;
   category: Exclude<Category, "All">;
   description: string;
@@ -88,11 +88,28 @@ const STATUS_STYLES: Record<Event["status"], string> = {
 
 export default function EventsPage() {
   const [activeCategory, setActiveCategory] = useState<Category>("All");
+  const [hostedEvents, setHostedEvents] = useState<Event[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/events")
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not load events")
+        const result = await response.json() as { events: Event[] }
+        if (active) setHostedEvents(result.events)
+      })
+      .catch(() => {
+        if (active) setHostedEvents([])
+      })
+    return () => { active = false }
+  }, [])
+
+  const allEvents = [...EVENTS, ...hostedEvents];
 
   const filtered =
     activeCategory === "All"
-      ? EVENTS
-      : EVENTS.filter((e) => e.category === activeCategory);
+      ? allEvents
+      : allEvents.filter((e) => e.category === activeCategory);
 
   return (
     <div>
@@ -178,7 +195,7 @@ export default function EventsPage() {
               <div className="mt-auto flex items-center justify-between pt-2">
                 <span className="flex items-center gap-1.5 text-xs text-slate-400">
                   <Clock className="size-3.5" aria-hidden="true" />
-                  {event.date}
+                  {new Date(event.date).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" })}
                 </span>
                 <button
                   type="button"
