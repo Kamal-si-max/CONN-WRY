@@ -26,9 +26,10 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 Set the server-side `ADMIN_EMAIL` environment variable to the email address of
 an existing account that should have admin access. For multiple admins, use
-`ADMIN_EMAILS` with comma-separated email addresses. Comparisons are trimmed and
-case-insensitive. Invalid entries are ignored; missing or invalid values disable
-admin access.
+Two admin accounts are included in the server-side allowlist. To add more
+admins, use `ADMIN_EMAIL` or `ADMIN_EMAILS` with comma-separated email
+addresses. Comparisons are trimmed and case-insensitive; invalid entries are
+ignored.
 
 For local development, add `ADMIN_EMAIL=your-existing-account@example.com` to
 `.env.local` (replace the example with the email used by your registered

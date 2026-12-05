@@ -1,8 +1,16 @@
 import "server-only"
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+const defaultAdminEmails = [
+  "gujjaranshu626@gmail.com",
+  "kamalsdobal@gmail.com",
+]
 
-const configuredAdminEmails = [process.env.ADMIN_EMAIL, process.env.ADMIN_EMAILS]
+const configuredAdminEmails = [
+  ...defaultAdminEmails,
+  process.env.ADMIN_EMAIL,
+  process.env.ADMIN_EMAILS,
+]
   .flatMap((value) => value?.split(",") ?? [])
   .map((email) => email.trim().toLowerCase())
   .filter((email) => email.length <= 320 && emailPattern.test(email))
