@@ -27,7 +27,7 @@ export function AdminLoginForm() {
         return
       }
 
-      const response = await fetch("/api/admin/activity?page=1")
+      const response = await fetch("/api/admin/access")
       if (response.status === 403) {
         await authClient.signOut()
         setError("This account is not authorized for admin access.")
@@ -38,7 +38,7 @@ export function AdminLoginForm() {
         return
       }
 
-      router.replace("/admin/dashboard")
+      router.replace("/admin")
       router.refresh()
     } catch {
       setError("Could not sign in. Please try again.")
