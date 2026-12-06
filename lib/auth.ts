@@ -1,6 +1,9 @@
 import { betterAuth } from "better-auth"
 import { APIError } from "better-auth/api"
+import { and, eq } from "drizzle-orm"
 import { Pool } from "pg"
+import { db } from "@/lib/db"
+import { hostRequests } from "@/lib/db/schema"
 import { normalizeSiteUrl } from "@/lib/site-url"
 
 const baseURL =
@@ -35,6 +38,29 @@ export const auth = betterAuth({
   database: new Pool({ connectionString: process.env.DATABASE_URL }),
   baseURL,
   trustedOrigins,
+  databaseHooks: {
+    session: {
+      create: {
+        before: async (session) => {
+          const [pendingRequest] = await db
+            .select({ id: hostRequests.id })
+            .from(hostRequests)
+            .where(and(
+              eq(hostRequests.userId, session.userId),
+              eq(hostRequests.status, "pending"),
+            ))
+            .limit(1)
+
+          if (pendingRequest) {
+            throw APIError.from("FORBIDDEN", {
+              message: "Host account approval is pending. You can sign in after an admin approves your request.",
+              code: "HOST_APPROVAL_PENDING",
+            })
+          }
+        },
+      },
+    },
+  },
   emailAndPassword: {
     enabled: true,
     sendResetPassword: async ({ user, url }) => {
