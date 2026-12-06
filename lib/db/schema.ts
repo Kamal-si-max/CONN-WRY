@@ -95,6 +95,7 @@ export const profiles = pgTable("profiles", {
 
 export const tasks = pgTable("tasks", {
   id: serial("id").primaryKey(),
+  hostId: text("hostId").references(() => user.id, { onDelete: "set null" }),
   title: text("title").notNull(),
   description: text("description").notNull(),
   category: text("category").notNull(),
@@ -107,6 +108,7 @@ export const tasks = pgTable("tasks", {
 
 export const events = pgTable("events", {
   id: serial("id").primaryKey(),
+  hostId: text("hostId").references(() => user.id, { onDelete: "set null" }),
   title: text("title").notNull(),
   category: text("category").notNull(),
   description: text("description").notNull(),
@@ -114,6 +116,25 @@ export const events = pgTable("events", {
   status: text("status").notNull().default("Upcoming"),
   createdAt: timestamp("createdAt").notNull().defaultNow(),
 })
+
+export const hostRequests = pgTable(
+  "host_requests",
+  {
+    id: serial("id").primaryKey(),
+    userId: text("userId")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    status: text("status").notNull().default("pending"),
+    requestedAt: timestamp("requestedAt").notNull().defaultNow(),
+    reviewedAt: timestamp("reviewedAt"),
+    reviewedBy: text("reviewedBy").references(() => user.id, { onDelete: "set null" }),
+    notificationSentAt: timestamp("notificationSentAt"),
+  },
+  (table) => [
+    uniqueIndex("host_requests_user_unique").on(table.userId),
+    index("host_requests_status_idx").on(table.status),
+  ],
+)
 
 export const eventRegistrations = pgTable(
   "event_registrations",

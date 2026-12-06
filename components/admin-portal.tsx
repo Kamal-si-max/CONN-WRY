@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { HostRequestsPanel } from "@/components/host-requests-panel"
 
 type Overview = {
   totalUsers: number
@@ -107,12 +108,13 @@ function EventEditor({ onSaved }: { onSaved: () => void }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(fields),
       })
-      const result = await response.json()
+      const result = await response.json().catch(() => null)
       if (!response.ok) {
         setFailed(true)
-        setMessage(result.error ?? "Could not publish event")
+        setMessage(result?.error ?? "Could not publish event")
         return
       }
+      if (!result) throw new Error("Could not publish event")
       setMessage("Event published")
       setFields(emptyEvent)
       onSaved()
@@ -323,11 +325,12 @@ function WithdrawalCard({
 }
 
 export function AdminPortal({ adminEmail }: { adminEmail: string }) {
-  const [tab, setTab] = useState<"overview" | "users" | "withdrawals" | "tasks" | "events">("overview")
+  const [tab, setTab] = useState<"overview" | "users" | "withdrawals" | "tasks" | "events" | "host-requests">("overview")
   const [overview, setOverview] = useState<Overview | null>(null)
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([])
   const [tasks, setTasks] = useState<Task[]>([])
   const [events, setEvents] = useState<HostedEvent[]>([])
+  const [eventsError, setEventsError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -377,12 +380,16 @@ export function AdminPortal({ adminEmail }: { adminEmail: string }) {
     setLoading(true)
     try {
       const response = await fetch("/api/admin/events")
-      const result = await response.json()
-      if (!response.ok) throw new Error(result.error ?? "Could not load events")
+      const result = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(result?.error ?? "Could not load events")
+      if (!result || !Array.isArray(result.events)) throw new Error("Could not load events")
       setEvents(result.events as HostedEvent[])
+      setEventsError(null)
       setError(null)
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Could not load events")
+      const message = caught instanceof Error ? caught.message : "Could not load events"
+      setEventsError(message)
+      setError(message)
     } finally {
       setLoading(false)
     }
@@ -404,6 +411,7 @@ export function AdminPortal({ adminEmail }: { adminEmail: string }) {
     ["withdrawals", `Withdrawals${overview?.pendingWithdrawals ? ` (${overview.pendingWithdrawals})` : ""}`],
     ["tasks", "Tasks"],
     ["events", "Events"],
+    ["host-requests", "Host requests"],
   ] as const
 
   return (
@@ -537,7 +545,8 @@ export function AdminPortal({ adminEmail }: { adminEmail: string }) {
               <EventEditor onSaved={() => void loadEvents()} />
             </div>
             {loading && <p className="mb-3 text-sm text-slate-600">Loading events...</p>}
-            {!loading && events.length === 0 && <p className="rounded-2xl bg-white p-6 text-sm text-slate-600">No admin-published events yet.</p>}
+            {!loading && eventsError && <p className="mb-3 rounded-xl bg-red-50 p-4 text-sm text-red-800" role="alert">{eventsError}</p>}
+            {!loading && !eventsError && events.length === 0 && <p className="rounded-2xl bg-white p-6 text-sm text-slate-600">No admin-published events yet.</p>}
             <div className="space-y-3">
               {events.map((hostedEvent) => (
                 <article key={hostedEvent.id} className="rounded-2xl border border-slate-200 bg-white p-4">
@@ -554,6 +563,8 @@ export function AdminPortal({ adminEmail }: { adminEmail: string }) {
             </div>
           </section>
         )}
+
+        {tab === "host-requests" && <HostRequestsPanel />}
       </div>
     </main>
   )

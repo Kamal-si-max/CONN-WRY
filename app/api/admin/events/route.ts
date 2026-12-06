@@ -11,20 +11,25 @@ export async function GET() {
   if (!(await getAdminUser())) {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 })
   }
-  const [rows, registrationCounts] = await Promise.all([
-    db.select().from(events).orderBy(asc(events.date)),
-    db
-      .select({ eventId: eventRegistrations.eventId, total: count() })
-      .from(eventRegistrations)
-      .groupBy(eventRegistrations.eventId),
-  ])
-  const counts = new Map(registrationCounts.map((row) => [row.eventId, row.total]))
-  return NextResponse.json({
-    events: rows.map((event) => ({
-      ...event,
-      responseCount: counts.get(event.id) ?? 0,
-    })),
-  })
+  try {
+    const [rows, registrationCounts] = await Promise.all([
+      db.select().from(events).orderBy(asc(events.date)),
+      db
+        .select({ eventId: eventRegistrations.eventId, total: count() })
+        .from(eventRegistrations)
+        .groupBy(eventRegistrations.eventId),
+    ])
+    const counts = new Map(registrationCounts.map((row) => [row.eventId, row.total]))
+    return NextResponse.json({
+      events: rows.map((event) => ({
+        ...event,
+        responseCount: counts.get(event.id) ?? 0,
+      })),
+    })
+  } catch (error) {
+    console.error("Failed to load hosted events", error)
+    return NextResponse.json({ error: "Could not load events. Check the database migrations and connection." }, { status: 500 })
+  }
 }
 
 export async function POST(request: Request) {
@@ -61,6 +66,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Check the event details and try again" }, { status: 400 })
   }
 
-  const [created] = await db.insert(events).values({ title, category, description, date, status }).returning()
-  return NextResponse.json({ event: created }, { status: 201 })
+  try {
+    const [created] = await db.insert(events).values({ title, category, description, date, status }).returning()
+    return NextResponse.json({ event: created }, { status: 201 })
+  } catch (error) {
+    console.error("Failed to publish hosted event", error)
+    return NextResponse.json({ error: "Could not publish event. Check the database migrations and connection." }, { status: 500 })
+  }
 }

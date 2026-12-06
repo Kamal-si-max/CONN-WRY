@@ -15,7 +15,9 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
+  const [accountType, setAccountType] = useState<"normal" | "host">("normal")
   const [error, setError] = useState<string | null>(null)
+  const [success, setSuccess] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
   const isSignUp = mode === "sign-up"
@@ -23,6 +25,7 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError(null)
+    setSuccess(null)
     setLoading(true)
 
     try {
@@ -34,6 +37,19 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
         })
         if (error) {
           setError(error.message ?? "Could not create account")
+          setLoading(false)
+          return
+        }
+        if (accountType === "host") {
+          const response = await fetch("/api/host-requests", { method: "POST" })
+          const result = await response.json().catch(() => null)
+          if (!response.ok) {
+            setError(result?.error ?? "Account created, but the host request could not be sent. Please try again from your dashboard.")
+            setLoading(false)
+            return
+          }
+          await authClient.signOut()
+          setSuccess("Your account and host request are ready. We will email you after an admin reviews your request.")
           setLoading(false)
           return
         }
@@ -69,6 +85,39 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
           />
         </div>
       )}
+      {isSignUp && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="text-sm font-medium">Account type</legend>
+          <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3">
+            <input
+              type="radio"
+              name="account-type"
+              value="normal"
+              checked={accountType === "normal"}
+              onChange={() => setAccountType("normal")}
+              className="mt-1 accent-primary"
+            />
+            <span>
+              <span className="block text-sm font-medium">Normal account</span>
+              <span className="block text-xs text-muted-foreground">Join the community and take part in available tasks.</span>
+            </span>
+          </label>
+          <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3">
+            <input
+              type="radio"
+              name="account-type"
+              value="host"
+              checked={accountType === "host"}
+              onChange={() => setAccountType("host")}
+              className="mt-1 accent-primary"
+            />
+            <span>
+              <span className="block text-sm font-medium">Host account</span>
+              <span className="block text-xs text-muted-foreground">Request approval to publish events and submit tasks.</span>
+            </span>
+          </label>
+        </fieldset>
+      )}
       <div className="flex flex-col gap-2">
         <Label htmlFor="email">Email</Label>
         <Input
@@ -98,6 +147,11 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       {error && (
         <p className="text-sm text-destructive" role="alert">
           {error}
+        </p>
+      )}
+      {success && (
+        <p className="text-sm text-emerald-700" role="status">
+          {success} <Link href="/sign-in" className="font-medium underline">Sign in</Link>
         </p>
       )}
 
