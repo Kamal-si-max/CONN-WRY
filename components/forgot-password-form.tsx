@@ -39,7 +39,7 @@ export function ForgotPasswordForm() {
     return (
       <div className="mt-6 space-y-4" role="status">
         <p className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800">
-          If an account exists and email delivery is configured, a password reset link will be sent. Check your inbox and spam folder. If it does not arrive, ask the site administrator to verify the email delivery setup.
+          Request received, but your password has not changed yet. If this email belongs to an account and email delivery is configured, a one-hour reset link will arrive. Open that link and submit your new password to finish the change. Check your inbox and spam folder; if no link arrives, ask the site administrator to verify email delivery settings.
         </p>
         <Link href="/sign-in" className="block text-center text-sm font-medium underline underline-offset-4">
           Back to sign in
