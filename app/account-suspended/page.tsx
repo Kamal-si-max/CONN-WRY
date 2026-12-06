@@ -11,12 +11,9 @@ export default async function SuspendedAccountPage() {
   if (!session?.user) redirect("/sign-in")
 
   const [pendingHostRequest] = await db
-    .select({ id: hostRequests.id })
+    .select({ status: hostRequests.status })
     .from(hostRequests)
-    .where(and(
-      eq(hostRequests.userId, session.user.id),
-      eq(hostRequests.status, "pending"),
-    ))
+    .where(eq(hostRequests.userId, session.user.id))
     .limit(1)
 
   return (
@@ -24,12 +21,18 @@ export default async function SuspendedAccountPage() {
       <section className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-8 shadow-sm">
         <p className="text-xs uppercase tracking-[0.3em] text-muted-foreground">Account status</p>
         <h1 className="mt-2 text-2xl font-semibold text-slate-950">
-          {pendingHostRequest ? "Host request awaiting approval" : "Account suspended"}
+          {pendingHostRequest?.status === "pending"
+            ? "Host request awaiting approval"
+            : pendingHostRequest?.status === "rejected"
+              ? "Host request rejected"
+              : "Account suspended"}
         </h1>
         <p className="mt-3 text-sm leading-6 text-slate-600">
-          {pendingHostRequest
+          {pendingHostRequest?.status === "pending"
             ? "Host accounts cannot sign in until an admin approves the request. We will email you after a decision."
-            : "This account is temporarily unable to use Conn-Wry. Please contact support if you believe this is a mistake."}
+            : pendingHostRequest?.status === "rejected"
+              ? "This host request was rejected. The account cannot sign in unless an admin approves it. Please contact the administrator for help."
+              : "This account is temporarily unable to use Conn-Wry. Please contact support if you believe this is a mistake."}
         </p>
         <SuspendedAccountActions />
       </section>

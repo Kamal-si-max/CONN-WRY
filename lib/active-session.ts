@@ -16,15 +16,12 @@ export async function getActiveUser() {
 
   if (!account || account.suspended) return null
 
-  const [pendingHostRequest] = await db
-    .select({ id: hostRequests.id })
+  const [hostRequest] = await db
+    .select({ status: hostRequests.status })
     .from(hostRequests)
-    .where(and(
-      eq(hostRequests.userId, session.user.id),
-      eq(hostRequests.status, "pending"),
-    ))
+    .where(eq(hostRequests.userId, session.user.id))
     .limit(1)
 
-  if (pendingHostRequest) return null
+  if (hostRequest && hostRequest.status !== "approved") return null
   return session.user
 }
