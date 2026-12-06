@@ -1,18 +1,10 @@
 import "server-only"
 
 import { normalizeSiteUrl } from "@/lib/site-url"
+import { HOST_REVIEW_ADMIN_EMAIL } from "@/lib/host-review-auth"
 
-export async function sendHostApprovalEmail(name: string, email: string) {
-  const apiKey = process.env.RESEND_API_KEY
-  const from = process.env.RESEND_FROM_EMAIL
-  if (!apiKey || !from) throw new Error("Resend email is not configured")
-
-  const siteUrl =
-    normalizeSiteUrl(process.env.BETTER_AUTH_URL) ??
-    normalizeSiteUrl(process.env.VERCEL_PROJECT_PRODUCTION_URL) ??
-    "https://www.connwry.com"
-  const signInUrl = `${siteUrl}/sign-in`
-  const safeName = name.replace(/[&<>"']/g, (character) => {
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (character) => {
     const entities: Record<string, string> = {
       "&": "&amp;",
       "<": "&lt;",
@@ -22,6 +14,12 @@ export async function sendHostApprovalEmail(name: string, email: string) {
     }
     return entities[character]
   })
+}
+
+async function sendEmail(to: string, subject: string, html: string, text: string) {
+  const apiKey = process.env.RESEND_API_KEY
+  const from = process.env.RESEND_FROM_EMAIL
+  if (!apiKey || !from) throw new Error("Resend email is not configured")
 
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -29,17 +27,42 @@ export async function sendHostApprovalEmail(name: string, email: string) {
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({
-      from,
-      to: [email],
-      subject: "Your Conn-Wry host account is approved",
-      html: `<p>Hi ${safeName || "there"},</p><p>Your Conn-Wry host account has been approved. You can now sign in and publish events or submit tasks for review.</p><p><a href="${signInUrl}">Sign in to Conn-Wry</a></p>`,
-      text: `Hi ${name || "there"},\n\nYour Conn-Wry host account has been approved. You can now sign in and publish events or submit tasks for review.\n\nSign in: ${signInUrl}`,
-    }),
+    body: JSON.stringify({ from, to: [to], subject, html, text }),
   })
 
   if (!response.ok) {
-    console.error("Host approval email delivery failed with status:", response.status)
-    throw new Error("Could not send host approval email")
+    console.error("Host workflow email delivery failed with status:", response.status)
+    throw new Error("Could not send host workflow email")
   }
+}
+
+export async function sendHostRequestNotification(name: string, applicantEmail: string) {
+  const siteUrl =
+    normalizeSiteUrl(process.env.BETTER_AUTH_URL) ??
+    normalizeSiteUrl(process.env.VERCEL_PROJECT_PRODUCTION_URL) ??
+    "https://www.connwry.com"
+  const adminUrl = `${siteUrl}/admin`
+  const safeName = escapeHtml(name || "New applicant")
+  const safeEmail = escapeHtml(applicantEmail)
+  await sendEmail(
+    HOST_REVIEW_ADMIN_EMAIL,
+    "New Conn-Wry host account request",
+    `<p>${safeName} (${safeEmail}) requested host access.</p><p><a href="${adminUrl}">Review the request in the admin portal</a></p>`,
+    `${name || "New applicant"} (${applicantEmail}) requested host access.\n\nReview: ${adminUrl}`,
+  )
+}
+
+export async function sendHostApprovalEmail(name: string, email: string) {
+  const siteUrl =
+    normalizeSiteUrl(process.env.BETTER_AUTH_URL) ??
+    normalizeSiteUrl(process.env.VERCEL_PROJECT_PRODUCTION_URL) ??
+    "https://www.connwry.com"
+  const signInUrl = `${siteUrl}/sign-in`
+  const safeName = escapeHtml(name || "there")
+  await sendEmail(
+    email,
+    "Your Conn-Wry host account is approved",
+    `<p>Hi ${safeName},</p><p>Your Conn-Wry host account has been approved. You can now sign in and publish events or submit tasks for review.</p><p><a href="${signInUrl}">Sign in to Conn-Wry</a></p>`,
+    `Hi ${name || "there"},\n\nYour Conn-Wry host account has been approved. You can now sign in and publish events or submit tasks for review.\n\nSign in: ${signInUrl}`,
+  )
 }

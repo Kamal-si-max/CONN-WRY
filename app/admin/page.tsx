@@ -4,12 +4,18 @@ import { auth } from "@/lib/auth"
 import { hasConfiguredAdmins, isAdminEmail } from "@/lib/admin"
 import { AdminLoginForm, AdminSignOutButton } from "@/components/admin-login-form"
 import { AdminPortal } from "@/components/admin-portal"
+import { HOST_REVIEW_ADMIN_EMAIL } from "@/lib/host-review-auth"
 
 export default async function AdminPage() {
   const session = await auth.api.getSession({ headers: await headers() })
 
   if (session?.user && isAdminEmail(session.user.email)) {
-    return <AdminPortal adminEmail={session.user.email} />
+    return (
+      <AdminPortal
+        adminEmail={session.user.email}
+        canReviewHostRequests={session.user.email.trim().toLowerCase() === HOST_REVIEW_ADMIN_EMAIL}
+      />
+    )
   }
 
   return (

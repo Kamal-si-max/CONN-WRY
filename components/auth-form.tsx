@@ -49,7 +49,11 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
             return
           }
           await authClient.signOut()
-          setSuccess("Your account and host request are ready. We will email you after an admin reviews your request.")
+          setSuccess(
+            result.adminNotified === false
+              ? "Your host request was saved, but the admin notification email could not be sent. It remains visible in the admin portal."
+              : "Your account and host request are ready. We will email you after an admin reviews your request.",
+          )
           setLoading(false)
           return
         }

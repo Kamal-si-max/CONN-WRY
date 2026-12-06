@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server"
 import { desc, eq } from "drizzle-orm"
-import { getAdminUser } from "@/lib/admin-auth"
+import { getHostReviewAdmin } from "@/lib/host-review-auth"
 import { db } from "@/lib/db"
 import { hostRequests, user } from "@/lib/db/schema"
 import { sendHostApprovalEmail } from "@/lib/host-email"
 
 export async function GET() {
-  if (!(await getAdminUser())) {
-    return NextResponse.json({ error: "Admin access required" }, { status: 403 })
+  if (!(await getHostReviewAdmin())) {
+    return NextResponse.json({ error: "Host request review is assigned to kamalsdobal@gmail.com" }, { status: 403 })
   }
 
   const requests = await db
@@ -30,9 +30,9 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const admin = await getAdminUser()
+  const admin = await getHostReviewAdmin()
   if (!admin) {
-    return NextResponse.json({ error: "Admin access required" }, { status: 403 })
+    return NextResponse.json({ error: "Host request review is assigned to kamalsdobal@gmail.com" }, { status: 403 })
   }
 
   let body: unknown

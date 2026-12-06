@@ -324,7 +324,7 @@ function WithdrawalCard({
   )
 }
 
-export function AdminPortal({ adminEmail }: { adminEmail: string }) {
+export function AdminPortal({ adminEmail, canReviewHostRequests }: { adminEmail: string; canReviewHostRequests: boolean }) {
   const [tab, setTab] = useState<"overview" | "users" | "withdrawals" | "tasks" | "events" | "host-requests">("overview")
   const [overview, setOverview] = useState<Overview | null>(null)
   const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([])
@@ -411,7 +411,7 @@ export function AdminPortal({ adminEmail }: { adminEmail: string }) {
     ["withdrawals", `Withdrawals${overview?.pendingWithdrawals ? ` (${overview.pendingWithdrawals})` : ""}`],
     ["tasks", "Tasks"],
     ["events", "Events"],
-    ["host-requests", "Host requests"],
+    ...(canReviewHostRequests ? [["host-requests", "Host requests"] as const] : []),
   ] as const
 
   return (

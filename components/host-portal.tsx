@@ -14,6 +14,7 @@ export function HostPortal({ initialStatus }: { initialStatus: HostStatus }) {
   const [status, setStatus] = useState(initialStatus)
   const [requestBusy, setRequestBusy] = useState(false)
   const [requestError, setRequestError] = useState<string | null>(null)
+  const [requestNotice, setRequestNotice] = useState<string | null>(null)
   const [eventMessage, setEventMessage] = useState<string | null>(null)
   const [taskMessage, setTaskMessage] = useState<string | null>(null)
   const [eventBusy, setEventBusy] = useState(false)
@@ -27,6 +28,9 @@ export function HostPortal({ initialStatus }: { initialStatus: HostStatus }) {
       const result = await response.json().catch(() => null)
       if (!response.ok) throw new Error(result?.error ?? "Could not request host access")
       setStatus(result.status === "approved" ? "approved" : "pending")
+      setRequestNotice(result.adminNotified === false
+        ? "Request saved, but the admin notification email failed. Your request remains in the admin portal."
+        : "Your request was sent to the designated admin for review.")
     } catch (caught) {
       setRequestError(caught instanceof Error ? caught.message : "Could not request host access")
     } finally {
@@ -85,6 +89,7 @@ export function HostPortal({ initialStatus }: { initialStatus: HostStatus }) {
             </Button>
           )}
           {requestError && <p className="mt-3 text-sm text-destructive" role="alert">{requestError}</p>}
+          {requestNotice && <p className="mt-3 text-sm text-slate-700" role="status">{requestNotice}</p>}
         </section>
       ) : (
         <div className="grid gap-8 lg:grid-cols-2">
