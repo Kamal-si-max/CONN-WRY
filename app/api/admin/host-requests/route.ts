@@ -7,7 +7,7 @@ import { sendHostApprovalEmail, sendUserNotification } from "@/lib/host-email"
 
 export async function GET() {
   if (!(await getHostReviewAdmin())) {
-    return NextResponse.json({ error: "Host request review is assigned to kamalsdobal@gmail.com" }, { status: 403 })
+    return NextResponse.json({ error: "Host request review requires an authorized admin account" }, { status: 403 })
   }
 
   const requests = await db
@@ -24,7 +24,6 @@ export async function GET() {
     .from(hostRequests)
     .innerJoin(user, eq(user.id, hostRequests.userId))
     .orderBy(desc(hostRequests.requestedAt))
-    .limit(100)
 
   return NextResponse.json({ requests })
 }
@@ -32,7 +31,7 @@ export async function GET() {
 export async function PATCH(request: Request) {
   const admin = await getHostReviewAdmin()
   if (!admin) {
-    return NextResponse.json({ error: "Host request review is assigned to kamalsdobal@gmail.com" }, { status: 403 })
+    return NextResponse.json({ error: "Host request review requires an authorized admin account" }, { status: 403 })
   }
 
   let body: unknown

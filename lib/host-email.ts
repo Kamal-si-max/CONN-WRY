@@ -1,7 +1,7 @@
 import "server-only"
 
 import { normalizeSiteUrl } from "@/lib/site-url"
-import { HOST_REVIEW_ADMIN_EMAIL } from "@/lib/host-review-auth"
+import { HOST_REVIEW_ADMIN_EMAILS } from "@/lib/host-review-auth"
 
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, (character) => {
@@ -16,7 +16,7 @@ function escapeHtml(value: string) {
   })
 }
 
-async function sendEmail(to: string, subject: string, html: string, text: string) {
+async function sendEmail(to: string | string[], subject: string, html: string, text: string) {
   const apiKey = process.env.RESEND_API_KEY
   const from = process.env.RESEND_FROM_EMAIL
   if (!apiKey || !from) throw new Error("Resend email is not configured")
@@ -27,7 +27,7 @@ async function sendEmail(to: string, subject: string, html: string, text: string
       Authorization: `Bearer ${apiKey}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ from, to: [to], subject, html, text }),
+    body: JSON.stringify({ from, to: Array.isArray(to) ? to : [to], subject, html, text }),
   })
 
   if (!response.ok) {
@@ -57,7 +57,7 @@ export async function sendHostRequestNotification(name: string, applicantEmail: 
   const safeName = escapeHtml(name || "New applicant")
   const safeEmail = escapeHtml(applicantEmail)
   await sendEmail(
-    HOST_REVIEW_ADMIN_EMAIL,
+    [...HOST_REVIEW_ADMIN_EMAILS],
     "New Conn-Wry host account request",
     `<p>${safeName} (${safeEmail}) requested host access.</p><p><a href="${adminUrl}">Review the request in the admin portal</a></p>`,
     `${name || "New applicant"} (${applicantEmail}) requested host access.\n\nReview: ${adminUrl}`,
