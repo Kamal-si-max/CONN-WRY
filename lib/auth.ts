@@ -1,9 +1,6 @@
 import { betterAuth } from "better-auth"
 import { APIError } from "better-auth/api"
-import { and, eq } from "drizzle-orm"
 import { Pool } from "pg"
-import { db } from "@/lib/db"
-import { hostRequests } from "@/lib/db/schema"
 import { normalizeSiteUrl } from "@/lib/site-url"
 import { sendUserNotification } from "@/lib/host-email"
 
@@ -52,24 +49,6 @@ export const auth = betterAuth({
             )
           } catch (error) {
             console.error("Account was created but the welcome email failed", error)
-          }
-        },
-      },
-    },
-    session: {
-      create: {
-        before: async (session) => {
-          const [hostRequest] = await db
-            .select({ status: hostRequests.status })
-            .from(hostRequests)
-            .where(eq(hostRequests.userId, session.userId))
-            .limit(1)
-
-          if (hostRequest?.status === "pending") {
-            throw APIError.from("FORBIDDEN", {
-              message: "Host account approval is pending. You can sign in after an admin approves your request.",
-              code: "HOST_APPROVAL_PENDING",
-            })
           }
         },
       },
