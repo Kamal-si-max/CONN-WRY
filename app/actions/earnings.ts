@@ -10,6 +10,7 @@ import {
 } from "@/lib/db/schema"
 import { and, desc, eq, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
+import { sendUserNotification } from "@/lib/host-email"
 
 async function getUserId() {
   const activeUser = await getActiveUser()
@@ -146,7 +147,9 @@ export async function getDashboardData() {
 }
 
 export async function completeTask(taskId: number) {
-  const userId = await getUserId()
+  const activeUser = await getActiveUser()
+  if (!activeUser) throw new Error("Unauthorized")
+  const userId = activeUser.id
 
   const already = await db
     .select()
@@ -176,6 +179,17 @@ export async function completeTask(taskId: number) {
     taskId,
     reward: task.reward,
   })
+
+  try {
+    await sendUserNotification(
+      activeUser.name,
+      activeUser.email,
+      "Task reward credited",
+      `You completed \"${task.title}\" and earned $${Number(task.reward).toFixed(2)}. The reward is included in your Conn-Wry balance.`,
+    )
+  } catch (error) {
+    console.error("Task reward was recorded but the confirmation email failed", error)
+  }
 
   revalidatePath("/dashboard")
   return { ok: true, reward: Number(task.reward) }

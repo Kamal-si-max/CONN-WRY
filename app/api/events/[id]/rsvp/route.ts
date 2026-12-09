@@ -3,6 +3,7 @@ import { count, eq } from "drizzle-orm"
 import { getActiveUser } from "@/lib/active-session"
 import { db } from "@/lib/db"
 import { eventRegistrations, events } from "@/lib/db/schema"
+import { sendUserNotification } from "@/lib/host-email"
 
 export async function POST(
   _request: Request,
@@ -21,7 +22,7 @@ export async function POST(
 
   try {
     const [event] = await db
-      .select({ status: events.status })
+      .select({ status: events.status, title: events.title, date: events.date })
       .from(events)
       .where(eq(events.id, eventId))
       .limit(1)
@@ -40,6 +41,19 @@ export async function POST(
         target: [eventRegistrations.eventId, eventRegistrations.userId],
       })
       .returning({ id: eventRegistrations.id })
+
+    if (registration) {
+      try {
+        await sendUserNotification(
+          activeUser.name,
+          activeUser.email,
+          "You joined a Conn-Wry event",
+          `Your place is confirmed for \"${event.title}\" on ${event.date}.`,
+        )
+      } catch (error) {
+        console.error("Event registration was saved but the confirmation email failed", error)
+      }
+    }
 
     const [result] = await db
       .select({ total: count() })

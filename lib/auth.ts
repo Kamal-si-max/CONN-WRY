@@ -5,6 +5,7 @@ import { Pool } from "pg"
 import { db } from "@/lib/db"
 import { hostRequests } from "@/lib/db/schema"
 import { normalizeSiteUrl } from "@/lib/site-url"
+import { sendUserNotification } from "@/lib/host-email"
 
 const baseURL =
   normalizeSiteUrl(process.env.BETTER_AUTH_URL) ||
@@ -39,6 +40,22 @@ export const auth = betterAuth({
   baseURL,
   trustedOrigins,
   databaseHooks: {
+    user: {
+      create: {
+        after: async (createdUser) => {
+          try {
+            await sendUserNotification(
+              createdUser.name,
+              createdUser.email,
+              "Welcome to Conn-Wry",
+              "Your account is ready. Sign in to explore tasks, events, and the community.",
+            )
+          } catch (error) {
+            console.error("Account was created but the welcome email failed", error)
+          }
+        },
+      },
+    },
     session: {
       create: {
         before: async (session) => {

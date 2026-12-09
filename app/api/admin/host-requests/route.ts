@@ -3,7 +3,7 @@ import { desc, eq } from "drizzle-orm"
 import { getHostReviewAdmin } from "@/lib/host-review-auth"
 import { db } from "@/lib/db"
 import { hostRequests, user } from "@/lib/db/schema"
-import { sendHostApprovalEmail } from "@/lib/host-email"
+import { sendHostApprovalEmail, sendUserNotification } from "@/lib/host-email"
 
 export async function GET() {
   if (!(await getHostReviewAdmin())) {
@@ -53,7 +53,7 @@ export async function PATCH(request: Request) {
   }
 
   const [target] = await db
-    .select({ id: hostRequests.id, name: user.name, email: user.email })
+    .select({ id: hostRequests.id, name: user.name, email: user.email, status: hostRequests.status })
     .from(hostRequests)
     .innerJoin(user, eq(user.id, hostRequests.userId))
     .where(eq(hostRequests.userId, userId))
@@ -66,7 +66,22 @@ export async function PATCH(request: Request) {
     .where(eq(hostRequests.id, target.id))
     .returning({ status: hostRequests.status, notificationSentAt: hostRequests.notificationSentAt })
 
-  if (status === "rejected") return NextResponse.json({ request: updated, emailSent: false })
+  if (target.status === status) return NextResponse.json({ request: updated, emailSent: false })
+
+  if (status === "rejected") {
+    try {
+      await sendUserNotification(
+        target.name,
+        target.email,
+        "Update on your Conn-Wry host request",
+        "Your host access request was not approved at this time. You can submit another request from your dashboard.",
+      )
+      return NextResponse.json({ request: updated, emailSent: true })
+    } catch (error) {
+      console.error("Host request was rejected but the decision email was not sent", error)
+      return NextResponse.json({ request: updated, emailSent: false })
+    }
+  }
 
   try {
     await sendHostApprovalEmail(target.name, target.email)

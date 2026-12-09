@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm"
 import { getActiveUser } from "@/lib/active-session"
 import { db } from "@/lib/db"
 import { hostRequests } from "@/lib/db/schema"
-import { sendHostRequestNotification } from "@/lib/host-email"
+import { sendHostRequestNotification, sendHostRequestReceivedEmail } from "@/lib/host-email"
 
 async function notifyHostReviewer(name: string, email: string) {
   try {
@@ -11,6 +11,16 @@ async function notifyHostReviewer(name: string, email: string) {
     return true
   } catch (error) {
     console.error("Host request was saved but the admin notification email failed", error)
+    return false
+  }
+}
+
+async function notifyApplicant(name: string, email: string) {
+  try {
+    await sendHostRequestReceivedEmail(name, email)
+    return true
+  } catch (error) {
+    console.error("Host request was saved but the applicant confirmation email failed", error)
     return false
   }
 }
@@ -28,7 +38,7 @@ export async function POST() {
     .limit(1)
 
   if (existing?.status === "pending" || existing?.status === "approved") {
-    return NextResponse.json({ status: existing.status, adminNotified: null })
+    return NextResponse.json({ status: existing.status, adminNotified: null, applicantNotified: null })
   }
 
   if (existing) {
@@ -44,7 +54,8 @@ export async function POST() {
       .where(eq(hostRequests.id, existing.id))
       .returning({ status: hostRequests.status })
     const adminNotified = await notifyHostReviewer(activeUser.name, activeUser.email)
-    return NextResponse.json({ ...updated, adminNotified })
+    const applicantNotified = await notifyApplicant(activeUser.name, activeUser.email)
+    return NextResponse.json({ ...updated, adminNotified, applicantNotified })
   }
 
   const [created] = await db
@@ -55,7 +66,8 @@ export async function POST() {
 
   if (created) {
     const adminNotified = await notifyHostReviewer(activeUser.name, activeUser.email)
-    return NextResponse.json({ ...created, adminNotified }, { status: 201 })
+    const applicantNotified = await notifyApplicant(activeUser.name, activeUser.email)
+    return NextResponse.json({ ...created, adminNotified, applicantNotified }, { status: 201 })
   }
 
   const [racedRequest] = await db
@@ -63,5 +75,5 @@ export async function POST() {
     .from(hostRequests)
     .where(eq(hostRequests.userId, activeUser.id))
     .limit(1)
-  return NextResponse.json({ ...(racedRequest ?? { status: "pending" }), adminNotified: null })
+  return NextResponse.json({ ...(racedRequest ?? { status: "pending" }), adminNotified: null, applicantNotified: null })
 }

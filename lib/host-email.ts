@@ -36,6 +36,18 @@ async function sendEmail(to: string, subject: string, html: string, text: string
   }
 }
 
+export async function sendUserNotification(name: string, email: string, subject: string, message: string) {
+  const greetingName = name || "there"
+  const safeName = escapeHtml(greetingName)
+  const safeMessage = escapeHtml(message)
+  await sendEmail(
+    email,
+    subject,
+    `<p>Hi ${safeName},</p><p>${safeMessage}</p><p>- Conn-Wry</p>`,
+    `Hi ${greetingName},\n\n${message}\n\n- Conn-Wry`,
+  )
+}
+
 export async function sendHostRequestNotification(name: string, applicantEmail: string) {
   const siteUrl =
     normalizeSiteUrl(process.env.BETTER_AUTH_URL) ??
@@ -64,5 +76,19 @@ export async function sendHostApprovalEmail(name: string, email: string) {
     "Your Conn-Wry host account is approved",
     `<p>Hi ${safeName},</p><p>Your Conn-Wry host account has been approved. You can now sign in and publish events or submit tasks for review.</p><p><a href="${signInUrl}">Sign in to Conn-Wry</a></p>`,
     `Hi ${name || "there"},\n\nYour Conn-Wry host account has been approved. You can now sign in and publish events or submit tasks for review.\n\nSign in: ${signInUrl}`,
+  )
+}
+
+export async function sendHostRequestReceivedEmail(name: string, email: string) {
+  const siteUrl =
+    normalizeSiteUrl(process.env.BETTER_AUTH_URL) ??
+    normalizeSiteUrl(process.env.VERCEL_PROJECT_PRODUCTION_URL) ??
+    "https://www.connwry.com"
+  const safeName = escapeHtml(name || "there")
+  await sendEmail(
+    email,
+    "We received your Conn-Wry host request",
+    `<p>Hi ${safeName},</p><p>We received your request for host access. An admin will review it and email you when a decision is made.</p><p><a href="${siteUrl}/dashboard">Visit your Conn-Wry dashboard</a></p>`,
+    `Hi ${name || "there"},\n\nWe received your request for host access. An admin will review it and email you when a decision is made.\n\nDashboard: ${siteUrl}/dashboard`,
   )
 }

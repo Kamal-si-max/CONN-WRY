@@ -3,6 +3,7 @@ import { and, desc, eq } from "drizzle-orm"
 import { getAdminUser } from "@/lib/admin-auth"
 import { db } from "@/lib/db"
 import { user, withdrawals } from "@/lib/db/schema"
+import { sendUserNotification } from "@/lib/host-email"
 
 export async function GET() {
   if (!(await getAdminUser())) {
@@ -59,8 +60,9 @@ export async function PATCH(request: Request) {
   }
 
   const [withdrawal] = await db
-    .select({ status: withdrawals.status })
+    .select({ status: withdrawals.status, amount: withdrawals.amount, name: user.name, email: user.email })
     .from(withdrawals)
+    .leftJoin(user, eq(user.id, withdrawals.userId))
     .where(eq(withdrawals.id, id))
     .limit(1)
 
@@ -91,6 +93,24 @@ export async function PATCH(request: Request) {
 
   if (!updated) {
     return NextResponse.json({ error: "Withdrawal status changed; refresh and try again" }, { status: 409 })
+  }
+
+  if (withdrawal.email && (status === "paid" || status === "rejected" || status === "approved")) {
+    const message = status === "paid"
+      ? `Your withdrawal of $${withdrawal.amount} has been marked as paid.`
+      : status === "approved"
+        ? `Your withdrawal request for $${withdrawal.amount} has been approved and is awaiting payout.`
+        : `Your withdrawal request for $${withdrawal.amount} was declined.${note ? ` Reason: ${note}` : ""}`
+    try {
+      await sendUserNotification(
+        withdrawal.name ?? "there",
+        withdrawal.email,
+        "Update on your Conn-Wry withdrawal",
+        message,
+      )
+    } catch (error) {
+      console.error("Withdrawal status was updated but the user email failed", error)
+    }
   }
 
   return NextResponse.json({ ok: true })

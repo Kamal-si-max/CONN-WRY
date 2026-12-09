@@ -99,14 +99,21 @@ history, and authentication account. Withdrawal approval is manual: send the
 payout with your payment provider, then mark it paid in the portal. Admin
 balance adjustments are not provided.
 
-## Password reset email
+## Resend email notifications
 
 Forgot-password links on both `/sign-in` and `/admin` use Better Auth's
-single-use, one-hour reset token and send email through Resend. Verify a sender
-domain/address with Resend, create a Resend API key, then configure these
-server-side variables in local `.env.local` and in Vercel for the environments
-you deploy. Without both Resend variables, no reset email is delivered; the
-confirmation remains generic to avoid revealing whether an email is registered.
+single-use, one-hour reset token and send email through Resend. Transactional
+emails also cover account welcome, host request received/approved/rejected,
+task reward credited, event RSVP confirmation, and withdrawal status changes.
+Verify a sender domain/address with Resend, create an API key, then configure
+these server-side variables in `CONN-WRY-main/.env.local` locally and in Vercel
+for each deployed environment. Without both Resend variables, emails are not
+delivered; notification delivery failures do not undo the saved app action.
+
+New-task, new-event, and general-update broadcasts are not enabled because the
+app does not yet have notification preferences or an unsubscribe flow. Events
+also have no completion status transition yet, so event-completion emails are
+not sent.
 
 ```text
 RESEND_API_KEY=re_...
