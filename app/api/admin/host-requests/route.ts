@@ -46,7 +46,8 @@ export async function PATCH(request: Request) {
 
   const fields = body as Record<string, unknown>
   const userId = typeof fields.userId === "string" ? fields.userId : ""
-  const status = fields.status
+  const action = fields.action === "revoke" ? "revoke" : "review"
+  const status = action === "revoke" ? "rejected" : fields.status
   if (!userId || (status !== "approved" && status !== "rejected")) {
     return NextResponse.json({ error: "Choose approve or reject" }, { status: 400 })
   }
@@ -58,6 +59,9 @@ export async function PATCH(request: Request) {
     .where(eq(hostRequests.userId, userId))
     .limit(1)
   if (!target) return NextResponse.json({ error: "Host request not found" }, { status: 404 })
+  if (action === "revoke" && target.status !== "approved") {
+    return NextResponse.json({ error: "Only an approved host can have approval removed" }, { status: 409 })
+  }
 
   const [updated] = await db
     .update(hostRequests)
@@ -72,8 +76,10 @@ export async function PATCH(request: Request) {
       await sendUserNotification(
         target.name,
         target.email,
-        "Update on your Conn-Wry host request",
-        "Your host access request was not approved at this time. You can submit another request from your dashboard.",
+        action === "revoke" ? "Your Conn-Wry host approval was removed" : "Update on your Conn-Wry host request",
+        action === "revoke"
+          ? "Your host access has been removed. Your normal Conn-Wry account remains active, and you may request host access again from your dashboard."
+          : "Your host access request was not approved at this time. You can submit another request from your dashboard.",
       )
       return NextResponse.json({ request: updated, emailSent: true })
     } catch (error) {

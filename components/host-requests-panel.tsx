@@ -41,7 +41,9 @@ export function HostRequestsPanel() {
     void loadRequests()
   }, [loadRequests])
 
-  async function review(userId: string, status: "approved" | "rejected") {
+  async function review(userId: string, status: "approved" | "rejected", revoke = false) {
+    if (revoke && !window.confirm("Remove this host's approval? They will keep normal account access and may request host access again.")) return
+
     setBusyUserId(userId)
     setError(null)
     setMessage(null)
@@ -49,13 +51,15 @@ export function HostRequestsPanel() {
       const response = await fetch("/api/admin/host-requests", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, status }),
+        body: JSON.stringify(revoke ? { userId, action: "revoke" } : { userId, status }),
       })
       const result = await response.json().catch(() => null)
       if (!response.ok) throw new Error(result?.error ?? "Could not update host request")
       setMessage(
-        status === "rejected"
-          ? "Host request rejected."
+        revoke
+          ? "Host approval removed. The user can still sign in and request host access again."
+          : status === "rejected"
+            ? "Host request rejected."
           : result.emailSent
             ? "Host approved and approval email sent."
             : "Host approved, but the email failed. Check Resend settings and retry below.",
@@ -113,6 +117,11 @@ export function HostRequestsPanel() {
                 {request.status === "approved" && !request.notificationSentAt && (
                   <Button type="button" variant="outline" disabled={busyUserId !== null} onClick={() => void review(request.userId, "approved")}>
                     {busyUserId === request.userId ? "Sending..." : "Retry approval email"}
+                  </Button>
+                )}
+                {request.status === "approved" && (
+                  <Button type="button" variant="outline" disabled={busyUserId !== null} onClick={() => void review(request.userId, "rejected", true)}>
+                    {busyUserId === request.userId ? "Removing..." : "Remove approval"}
                   </Button>
                 )}
               </div>
