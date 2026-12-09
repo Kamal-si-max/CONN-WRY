@@ -21,9 +21,10 @@ import { LogoutButton } from "@/components/logout-button"
 type SiteNavigationProps = {
   isAuthenticated: boolean
   isAdmin: boolean
+  userName: string
 }
 
-export function SiteNavigation({ isAuthenticated, isAdmin }: SiteNavigationProps) {
+export function SiteNavigation({ isAuthenticated, isAdmin, userName }: SiteNavigationProps) {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -115,8 +116,10 @@ export function SiteNavigation({ isAuthenticated, isAdmin }: SiteNavigationProps
             className="navigation-drawer-in absolute right-0 top-0 flex h-full w-[min(22rem,88vw)] flex-col border-l border-blue-200 bg-blue-100 p-5 shadow-2xl shadow-slate-950/15"
           >
             <div className="mb-5 flex items-center justify-between rounded-xl border border-blue-100 bg-white px-3 pb-4 pt-3">
-              <div>
-                <p className="text-sm font-bold tracking-tight text-blue-950">CONN-WRY</p>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold tracking-tight text-blue-950">
+                  {isAuthenticated ? userName : "CONN-WRY"}
+                </p>
                 <p className="mt-0.5 text-xs text-blue-700/70">Navigate your community</p>
               </div>
               <button

@@ -9,6 +9,7 @@ export default async function SiteHeader() {
   const session = await auth.api.getSession({ headers: await headers() })
   const isAuthenticated = Boolean(session?.user)
   const isAdmin = Boolean(session?.user && isAdminEmail(session.user.email))
+  const userName = session?.user.name?.trim() || session?.user.email?.split("@")[0] || "User"
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-background/95 backdrop-blur-sm">
@@ -19,7 +20,11 @@ export default async function SiteHeader() {
             CONN-WRY
           </span>
         </Link>
-        <SiteNavigation isAuthenticated={isAuthenticated} isAdmin={isAdmin} />
+        <SiteNavigation
+          isAuthenticated={isAuthenticated}
+          isAdmin={isAdmin}
+          userName={userName}
+        />
       </div>
     </header>
   )
