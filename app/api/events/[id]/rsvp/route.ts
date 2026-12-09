@@ -4,6 +4,7 @@ import { getActiveUser } from "@/lib/active-session"
 import { db } from "@/lib/db"
 import { eventRegistrations, events } from "@/lib/db/schema"
 import { sendUserNotification } from "@/lib/host-email"
+import { getApprovedHost } from "@/lib/host-access"
 
 export async function POST(
   _request: Request,
@@ -12,6 +13,9 @@ export async function POST(
   const activeUser = await getActiveUser()
   if (!activeUser) {
     return NextResponse.json({ error: "Sign in to join this event" }, { status: 401 })
+  }
+  if (await getApprovedHost()) {
+    return NextResponse.json({ error: "Host accounts manage events from the Host workspace" }, { status: 403 })
   }
 
   const { id } = await context.params

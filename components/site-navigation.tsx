@@ -22,10 +22,11 @@ import { LogoutButton } from "@/components/logout-button"
 type SiteNavigationProps = {
   isAuthenticated: boolean
   isAdmin: boolean
+  isHost: boolean
   userName: string
 }
 
-export function SiteNavigation({ isAuthenticated, isAdmin, userName }: SiteNavigationProps) {
+export function SiteNavigation({ isAuthenticated, isAdmin, isHost, userName }: SiteNavigationProps) {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -69,14 +70,14 @@ export function SiteNavigation({ isAuthenticated, isAdmin, userName }: SiteNavig
 
   const links = [
     {
-      href: isAuthenticated ? "/dashboard" : "/",
-      label: "Home / Dashboard",
+      href: isHost ? "/host" : isAuthenticated ? "/dashboard" : "/",
+      label: isHost ? "Host workspace" : "Home / Dashboard",
       icon: Home,
     },
     ...(isAuthenticated ? [{ href: "/profile", label: "Profile", icon: UserRound }] : []),
-    ...(isAuthenticated ? [{ href: "/dashboard/overview", label: "Tasks", icon: ListChecks }] : []),
-    ...(isAuthenticated ? [{ href: "/host", label: "Host workspace", icon: Megaphone }] : []),
-    { href: "/events", label: "Events", icon: CalendarDays },
+    ...(isAuthenticated && !isHost ? [{ href: "/dashboard/overview", label: "Discover tasks", icon: ListChecks }] : []),
+    ...(!isHost ? [{ href: "/events", label: "Discover events", icon: CalendarDays }] : []),
+    ...(isAuthenticated && !isHost ? [{ href: "/host", label: "Request host access", icon: Megaphone }] : []),
     { href: "/careers", label: "Careers", icon: BriefcaseBusiness },
     { href: "/about", label: "About Us", icon: Info },
     { href: "/contact", label: "Helpdesk / Contact Support", icon: CircleHelp },

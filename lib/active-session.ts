@@ -2,7 +2,7 @@ import { headers } from "next/headers"
 import { and, eq } from "drizzle-orm"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
-import { hostRequests, user } from "@/lib/db/schema"
+import { user } from "@/lib/db/schema"
 
 export async function getActiveUser() {
   const session = await auth.api.getSession({ headers: await headers() })
@@ -15,13 +15,5 @@ export async function getActiveUser() {
     .limit(1)
 
   if (!account || account.suspended) return null
-
-  const [hostRequest] = await db
-    .select({ status: hostRequests.status })
-    .from(hostRequests)
-    .where(eq(hostRequests.userId, session.user.id))
-    .limit(1)
-
-  if (hostRequest?.status === "pending") return null
   return session.user
 }

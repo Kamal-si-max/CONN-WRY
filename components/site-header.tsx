@@ -3,12 +3,14 @@ import Link from "next/link"
 import { headers } from "next/headers"
 import { auth } from "@/lib/auth"
 import { isAdminEmail } from "@/lib/admin"
+import { getApprovedHost } from "@/lib/host-access"
 import { SiteNavigation } from "@/components/site-navigation"
 
 export default async function SiteHeader() {
   const session = await auth.api.getSession({ headers: await headers() })
   const isAuthenticated = Boolean(session?.user)
   const isAdmin = Boolean(session?.user && isAdminEmail(session.user.email))
+  const isHost = Boolean(session?.user && await getApprovedHost())
   const userName = session?.user.name?.trim() || session?.user.email?.split("@")[0] || "User"
 
   return (
@@ -23,6 +25,7 @@ export default async function SiteHeader() {
         <SiteNavigation
           isAuthenticated={isAuthenticated}
           isAdmin={isAdmin}
+          isHost={isHost}
           userName={userName}
         />
       </div>

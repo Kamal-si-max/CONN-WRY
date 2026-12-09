@@ -11,6 +11,7 @@ import {
 import { and, desc, eq, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { sendUserNotification } from "@/lib/host-email"
+import { getApprovedHost } from "@/lib/host-access"
 
 async function getUserId() {
   const activeUser = await getActiveUser()
@@ -149,6 +150,7 @@ export async function getDashboardData() {
 export async function completeTask(taskId: number) {
   const activeUser = await getActiveUser()
   if (!activeUser) throw new Error("Unauthorized")
+  if (await getApprovedHost()) return { ok: false, error: "Host accounts manage tasks from the Host workspace." }
   const userId = activeUser.id
 
   const already = await db

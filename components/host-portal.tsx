@@ -1,12 +1,14 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 
 type HostStatus = "none" | "pending" | "approved" | "rejected"
+type ManagedEvent = { id: number; title: string; date: string; status: "Open" | "Upcoming" | "Closed" }
+type ManagedTask = { id: number; title: string; category: string; active: boolean }
 
 const categories = ["Sports", "Learning", "AI Training", "Challenges", "Other"]
 
@@ -19,6 +21,43 @@ export function HostPortal({ initialStatus }: { initialStatus: HostStatus }) {
   const [taskMessage, setTaskMessage] = useState<string | null>(null)
   const [eventBusy, setEventBusy] = useState(false)
   const [taskBusy, setTaskBusy] = useState(false)
+  const [managedEvents, setManagedEvents] = useState<ManagedEvent[]>([])
+  const [managedTasks, setManagedTasks] = useState<ManagedTask[]>([])
+  const [eventStatusDrafts, setEventStatusDrafts] = useState<Record<number, ManagedEvent["status"]>>({})
+  const [managementBusy, setManagementBusy] = useState<string | null>(null)
+  const [managementError, setManagementError] = useState<string | null>(null)
+  const [managementMessage, setManagementMessage] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (status !== "approved") return
+    let active = true
+
+    async function loadContent() {
+      try {
+        const [eventsResponse, tasksResponse] = await Promise.all([
+          fetch("/api/host/events"),
+          fetch("/api/host/tasks"),
+        ])
+        const [eventsResult, tasksResult] = await Promise.all([
+          eventsResponse.json(),
+          tasksResponse.json(),
+        ]) as [{ events?: ManagedEvent[]; error?: string }, { tasks?: ManagedTask[]; error?: string }]
+        if (!eventsResponse.ok || !tasksResponse.ok) {
+          throw new Error(eventsResult.error ?? tasksResult.error ?? "Could not load your content")
+        }
+        if (!active) return
+        const events = eventsResult.events ?? []
+        setManagedEvents(events)
+        setManagedTasks(tasksResult.tasks ?? [])
+        setEventStatusDrafts(Object.fromEntries(events.map((event) => [event.id, event.status])))
+      } catch (caught) {
+        if (active) setManagementError(caught instanceof Error ? caught.message : "Could not load your content")
+      }
+    }
+
+    void loadContent()
+    return () => { active = false }
+  }, [status])
 
   async function requestHostAccess() {
     setRequestBusy(true)
@@ -63,6 +102,50 @@ export function HostPortal({ initialStatus }: { initialStatus: HostStatus }) {
     }
   }
 
+  async function saveEventStatus(eventId: number) {
+    const status = eventStatusDrafts[eventId]
+    if (!status) return
+    setManagementBusy(`event-${eventId}`)
+    setManagementError(null)
+    setManagementMessage(null)
+    try {
+      const response = await fetch("/api/host/events", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: eventId, status }),
+      })
+      const result = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(result?.error ?? "Could not update event")
+      setManagedEvents((current) => current.map((event) => event.id === eventId ? { ...event, status } : event))
+      setManagementMessage("Event status updated.")
+    } catch (caught) {
+      setManagementError(caught instanceof Error ? caught.message : "Could not update event")
+    } finally {
+      setManagementBusy(null)
+    }
+  }
+
+  async function pauseTask(taskId: number) {
+    setManagementBusy(`task-${taskId}`)
+    setManagementError(null)
+    setManagementMessage(null)
+    try {
+      const response = await fetch("/api/host/tasks", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: taskId, active: false }),
+      })
+      const result = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(result?.error ?? "Could not pause task")
+      setManagedTasks((current) => current.map((task) => task.id === taskId ? { ...task, active: false } : task))
+      setManagementMessage("Task paused. Admin review is required to activate it again.")
+    } catch (caught) {
+      setManagementError(caught instanceof Error ? caught.message : "Could not pause task")
+    } finally {
+      setManagementBusy(null)
+    }
+  }
+
   return (
     <div className="space-y-6">
       <header>
@@ -92,6 +175,7 @@ export function HostPortal({ initialStatus }: { initialStatus: HostStatus }) {
           {requestNotice && <p className="mt-3 text-sm text-slate-700" role="status">{requestNotice}</p>}
         </section>
       ) : (
+        <>
         <div className="grid gap-8 lg:grid-cols-2">
           <section>
             <h2 className="mb-3 text-lg font-semibold text-slate-950">Publish an event</h2>
@@ -164,6 +248,52 @@ export function HostPortal({ initialStatus }: { initialStatus: HostStatus }) {
             </form>
           </section>
         </div>
+        <section className="space-y-4 border-t border-slate-200 pt-6">
+          <div>
+            <h2 className="text-lg font-semibold text-slate-950">Manage your content</h2>
+            <p className="mt-1 text-sm text-slate-600">Update event availability and pause live tasks. Task activation requires admin review.</p>
+          </div>
+          {managementError && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">{managementError}</p>}
+          {managementMessage && <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800" role="status">{managementMessage}</p>}
+          <div className="grid gap-6 lg:grid-cols-2">
+            <section className="space-y-3">
+              <h3 className="font-medium text-slate-900">Your events</h3>
+              {managedEvents.length === 0 ? <p className="text-sm text-slate-500">No events created yet.</p> : managedEvents.map((event) => (
+                <article key={event.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3">
+                  <div>
+                    <p className="font-medium text-slate-900">{event.title}</p>
+                    <p className="text-xs text-slate-500">{event.date}</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <select aria-label={`Status for ${event.title}`} className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={eventStatusDrafts[event.id] ?? event.status} onChange={(change) => setEventStatusDrafts((current) => ({ ...current, [event.id]: change.target.value as ManagedEvent["status"] }))}>
+                      <option>Upcoming</option><option>Open</option><option>Closed</option>
+                    </select>
+                    <Button type="button" variant="outline" disabled={managementBusy !== null || eventStatusDrafts[event.id] === event.status} onClick={() => void saveEventStatus(event.id)}>
+                      {managementBusy === `event-${event.id}` ? "Saving..." : "Save"}
+                    </Button>
+                  </div>
+                </article>
+              ))}
+            </section>
+            <section className="space-y-3">
+              <h3 className="font-medium text-slate-900">Your tasks</h3>
+              {managedTasks.length === 0 ? <p className="text-sm text-slate-500">No tasks submitted yet.</p> : managedTasks.map((task) => (
+                <article key={task.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3">
+                  <div>
+                    <p className="font-medium text-slate-900">{task.title}</p>
+                    <p className="text-xs text-slate-500">{task.category} · {task.active ? "Live" : "Inactive / awaiting review"}</p>
+                  </div>
+                  {task.active && (
+                    <Button type="button" variant="outline" disabled={managementBusy !== null} onClick={() => void pauseTask(task.id)}>
+                      {managementBusy === `task-${task.id}` ? "Pausing..." : "Pause task"}
+                    </Button>
+                  )}
+                </article>
+              ))}
+            </section>
+          </div>
+        </section>
+        </>
       )}
     </div>
   )

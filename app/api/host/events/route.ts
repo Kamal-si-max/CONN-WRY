@@ -1,10 +1,30 @@
 import { NextResponse } from "next/server"
+import { and, desc, eq } from "drizzle-orm"
 import { db } from "@/lib/db"
 import { events } from "@/lib/db/schema"
 import { getApprovedHost } from "@/lib/host-access"
 
 const categories = ["Sports", "Learning", "AI Training", "Challenges", "Other"]
 const statuses = ["Open", "Upcoming", "Closed"]
+
+export async function GET() {
+  const host = await getApprovedHost()
+  if (!host) return NextResponse.json({ error: "Approved host access required" }, { status: 403 })
+
+  const ownedEvents = await db
+    .select({
+      id: events.id,
+      title: events.title,
+      date: events.date,
+      status: events.status,
+      createdAt: events.createdAt,
+    })
+    .from(events)
+    .where(eq(events.hostId, host.id))
+    .orderBy(desc(events.createdAt))
+
+  return NextResponse.json({ events: ownedEvents })
+}
 
 export async function POST(request: Request) {
   const host = await getApprovedHost()
@@ -48,4 +68,35 @@ export async function POST(request: Request) {
     status,
   }).returning()
   return NextResponse.json({ event: created }, { status: 201 })
+}
+
+export async function PATCH(request: Request) {
+  const host = await getApprovedHost()
+  if (!host) return NextResponse.json({ error: "Approved host access required" }, { status: 403 })
+
+  let body: unknown
+  try {
+    body = await request.json()
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 })
+  }
+  if (!body || typeof body !== "object") {
+    return NextResponse.json({ error: "Invalid event update" }, { status: 400 })
+  }
+
+  const fields = body as Record<string, unknown>
+  const id = Number(fields.id)
+  const status = fields.status
+  if (!Number.isSafeInteger(id) || id < 1 || !statuses.includes(String(status))) {
+    return NextResponse.json({ error: "Choose a valid event status" }, { status: 400 })
+  }
+
+  const [updated] = await db
+    .update(events)
+    .set({ status: String(status) })
+    .where(and(eq(events.id, id), eq(events.hostId, host.id)))
+    .returning({ id: events.id, status: events.status })
+
+  if (!updated) return NextResponse.json({ error: "Event not found" }, { status: 404 })
+  return NextResponse.json({ event: updated })
 }
