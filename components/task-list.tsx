@@ -94,20 +94,14 @@ export function TaskList({ tasks }: { tasks: Task[] }) {
                     variant="outline"
                     size="sm"
                     className="gap-2"
-                    onClick={() =>
+                    onClick={() => {
                       setOpened((prev) => new Set(prev).add(task.id))
-                    }
-                    render={
-                      <a
-                        href={task.actionUrl as string}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        Open task
-                        <ExternalLink className="size-3.5" />
-                      </a>
-                    }
-                  />
+                      window.open(task.actionUrl as string, "_blank", "noopener,noreferrer")
+                    }}
+                  >
+                    Open task
+                    <ExternalLink className="size-3.5" />
+                  </Button>
                 )}
                 <Button
                   size="sm"
