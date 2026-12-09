@@ -48,11 +48,9 @@ export const auth = betterAuth({
             .where(eq(hostRequests.userId, session.userId))
             .limit(1)
 
-          if (hostRequest && hostRequest.status !== "approved") {
+          if (hostRequest?.status === "pending") {
             throw APIError.from("FORBIDDEN", {
-              message: hostRequest.status === "rejected"
-                ? "Your host request was rejected. This account cannot sign in unless an admin approves it."
-                : "Host account approval is pending. You can sign in after an admin approves your request.",
+              message: "Host account approval is pending. You can sign in after an admin approves your request.",
               code: "HOST_APPROVAL_PENDING",
             })
           }

@@ -31,7 +31,7 @@ export default async function SuspendedAccountPage() {
           {pendingHostRequest?.status === "pending"
             ? "Host accounts cannot sign in until an admin approves the request. We will email you after a decision."
             : pendingHostRequest?.status === "rejected"
-              ? "This host request was rejected. The account cannot sign in unless an admin approves it. Please contact the administrator for help."
+              ? "Your host request was not approved. You can continue using Conn-Wry as a normal account."
               : "This account is temporarily unable to use Conn-Wry. Please contact support if you believe this is a mistake."}
         </p>
         <SuspendedAccountActions />

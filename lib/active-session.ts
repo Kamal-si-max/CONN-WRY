@@ -22,6 +22,6 @@ export async function getActiveUser() {
     .where(eq(hostRequests.userId, session.user.id))
     .limit(1)
 
-  if (hostRequest && hostRequest.status !== "approved") return null
+  if (hostRequest?.status === "pending") return null
   return session.user
 }
