@@ -18,14 +18,14 @@ export const metadata: Metadata = {
       normalizeSiteUrl(process.env.BETTER_AUTH_URL) ||
       "https://connwry.com",
   ),
-  title: "Conn-Wry — Get paid for simple marketing tasks",
-  description: "Conn-Wry is the marketing platform where you earn real money completing quick tasks, sharing, and referring friends. Sign up free and cash out from $10.",
+  title: "Conn-Wry — Discover.Participate.Connect",
+  description: "Conn-Wry is the community platform for discovering events, joining activities, completing brand challenges, and earning rewards in INR.",
   openGraph: {
     type: "website",
     siteName: "CONN-WRY",
-    title: "Conn-Wry — Get paid for simple marketing tasks",
+    title: "Conn-Wry — Discover.Participate.Connect",
     description:
-      "Conn-Wry is the marketing platform where you earn real money completing quick tasks, sharing, and referring friends.",
+      "Discover events, join activities, complete brand challenges, and earn rewards in INR with Conn-Wry.",
   },
   icons: {
     icon: "/icon.png",
