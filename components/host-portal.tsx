@@ -288,7 +288,7 @@ export function HostPortal({ initialStatus }: { initialStatus: HostStatus }) {
                   <Input id="host-task-category" name="category" required maxLength={80} />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="host-task-reward">Reward (USD)</Label>
+                  <Label htmlFor="host-task-reward">Reward (INR)</Label>
                   <Input id="host-task-reward" name="reward" type="number" min="0" max="100000" step="0.01" required />
                 </div>
               </div>

@@ -6,6 +6,7 @@ import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { requestWithdrawal } from "@/app/actions/earnings"
+import { formatINR } from "@/lib/currency"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -70,14 +71,13 @@ export function WithdrawDialog({ balance }: { balance: number }) {
         <DialogHeader>
           <DialogTitle>Withdraw your earnings</DialogTitle>
           <DialogDescription>
-            Available balance: ${balance.toFixed(2)}. Minimum withdrawal is
-            $10.00.
+            Available balance: {formatINR(balance)}. Minimum withdrawal is {formatINR(10)}.
           </DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-4">
           <div className="flex flex-col gap-2">
-            <Label htmlFor="amount">Amount (USD)</Label>
+            <Label htmlFor="amount">Amount (INR)</Label>
             <Input
               id="amount"
               type="number"

@@ -15,6 +15,7 @@ import { Wallet, TrendingUp, CircleCheck, ArrowDownToLine, ArrowLeft } from "luc
 import DashboardShell from "@/components/dashboard-shell"
 import { getActiveUser } from "@/lib/active-session"
 import { getApprovedHost } from "@/lib/host-access"
+import { formatINR } from "@/lib/currency"
 
 export default async function DashboardOverviewPage() {
   const session = await auth.api.getSession({ headers: await headers() })
@@ -28,13 +29,13 @@ export default async function DashboardOverviewPage() {
   const stats = [
     {
       label: "Available balance",
-      value: `$${data.balance.toFixed(2)}`,
+      value: formatINR(data.balance),
       icon: Wallet,
       highlight: true,
     },
     {
       label: "Total earned",
-      value: `$${data.totalEarned.toFixed(2)}`,
+      value: formatINR(data.totalEarned),
       icon: TrendingUp,
     },
     {
@@ -44,7 +45,7 @@ export default async function DashboardOverviewPage() {
     },
     {
       label: "Total withdrawn",
-      value: `$${data.totalWithdrawn.toFixed(2)}`,
+      value: formatINR(data.totalWithdrawn),
       icon: ArrowDownToLine,
     },
   ]

@@ -5,6 +5,7 @@ import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Copy, Check } from "lucide-react"
+import { formatINR } from "@/lib/currency"
 
 export function ReferralCard({ code }: { code: string }) {
   const [copied, setCopied] = useState(false)
@@ -27,7 +28,7 @@ export function ReferralCard({ code }: { code: string }) {
   return (
     <div className="flex flex-col gap-3">
       <p className="text-sm text-muted-foreground leading-relaxed">
-        Share your link. You earn $7.00 for every friend who joins and completes
+        Share your link. You earn {formatINR(7)} for every friend who joins and completes
         their first task.
       </p>
       <div className="flex gap-2">

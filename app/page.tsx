@@ -32,17 +32,17 @@ const steps = [
   {
     icon: Wallet,
     title: "Cash out your earnings",
-    body: "Withdraw to PayPal, bank, or crypto once you reach $10.",
+    body: "Withdraw to PayPal, bank, or crypto once you reach ₹10.",
   },
 ]
 
 const categories = [
-  { label: "Social shares", reward: "$3.50" },
-  { label: "App reviews", reward: "$5.00" },
-  { label: "Quick surveys", reward: "$2.25" },
-  { label: "Friend referrals", reward: "$7.00" },
-  { label: "Partner offers", reward: "$9.00" },
-  { label: "Testimonials", reward: "$6.50" },
+  { label: "Social shares", reward: "₹3.50" },
+  { label: "App reviews", reward: "₹5.00" },
+  { label: "Quick surveys", reward: "₹2.25" },
+  { label: "Friend referrals", reward: "₹7.00" },
+  { label: "Partner offers", reward: "₹9.00" },
+  { label: "Testimonials", reward: "₹6.50" },
 ]
 
 const trust = [
@@ -128,7 +128,7 @@ export default async function HomePage() {
               </div>
               <div>
                 <span className="block text-xl font-semibold text-foreground">
-                  $2.4M
+                  ₹2.4M
                 </span>
                 paid out
               </div>

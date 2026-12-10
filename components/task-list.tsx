@@ -4,6 +4,7 @@ import { useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { completeTask } from "@/app/actions/earnings"
+import { formatINR } from "@/lib/currency"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
@@ -30,7 +31,7 @@ export function TaskList({ tasks }: { tasks: Task[] }) {
     startTransition(async () => {
       const res = await completeTask(task.id)
       if (res.ok) {
-        toast.success(`Earned $${res.reward?.toFixed(2)}`, {
+        toast.success(`Earned ${formatINR(res.reward ?? 0)}`, {
           description: `"${task.title}" added to your balance.`,
         })
         router.refresh()
@@ -70,7 +71,7 @@ export function TaskList({ tasks }: { tasks: Task[] }) {
                   {task.category}
                 </Badge>
                 <span className="text-lg font-semibold text-accent">
-                  ${Number(task.reward).toFixed(2)}
+                  {formatINR(task.reward)}
                 </span>
               </div>
 

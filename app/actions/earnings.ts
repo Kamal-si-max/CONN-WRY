@@ -12,6 +12,7 @@ import { and, desc, eq, sql } from "drizzle-orm"
 import { revalidatePath } from "next/cache"
 import { sendUserNotification } from "@/lib/host-email"
 import { getApprovedHost } from "@/lib/host-access"
+import { formatINR } from "@/lib/currency"
 
 async function getUserId() {
   const activeUser = await getActiveUser()
@@ -187,7 +188,7 @@ export async function completeTask(taskId: number) {
       activeUser.name,
       activeUser.email,
       "Task reward credited",
-      `You completed \"${task.title}\" and earned $${Number(task.reward).toFixed(2)}. The reward is included in your Conn-Wry balance.`,
+      `You completed \"${task.title}\" and earned ${formatINR(task.reward)}. The reward is included in your Conn-Wry balance.`,
     )
   } catch (error) {
     console.error("Task reward was recorded but the confirmation email failed", error)
@@ -210,7 +211,7 @@ export async function requestWithdrawal(formData: {
     return { ok: false, error: "Enter a valid amount" }
   }
   if (amount < 10) {
-    return { ok: false, error: "Minimum withdrawal is $10.00" }
+    return { ok: false, error: `Minimum withdrawal is ${formatINR(10)}` }
   }
   if (amount > balance) {
     return { ok: false, error: "Amount exceeds your available balance" }

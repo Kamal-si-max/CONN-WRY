@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { HostRequestsPanel } from "@/components/host-requests-panel"
+import { formatINR } from "@/lib/currency"
 
 type Overview = {
   totalUsers: number
@@ -232,7 +233,7 @@ function TaskEditor({
         <Input id={`task-category-${task?.id ?? "new"}`} value={fields.category} onChange={(event) => update("category", event.target.value)} required maxLength={80} />
       </div>
       <div className="space-y-1.5">
-        <Label htmlFor={`task-reward-${task?.id ?? "new"}`}>Reward (USD)</Label>
+        <Label htmlFor={`task-reward-${task?.id ?? "new"}`}>Reward (INR)</Label>
         <Input id={`task-reward-${task?.id ?? "new"}`} type="number" min="0" max="100000" step="0.01" value={fields.reward} onChange={(event) => update("reward", event.target.value)} required />
       </div>
       <div className="space-y-1.5">
@@ -297,7 +298,7 @@ function WithdrawalCard({
     <article className="rounded-2xl border border-slate-200 bg-white p-5">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
         <div className="space-y-1">
-          <p className="text-lg font-semibold text-slate-950">${Number(withdrawal.amount).toFixed(2)} <span className="text-sm font-normal text-slate-500">· {withdrawal.status}</span></p>
+          <p className="text-lg font-semibold text-slate-950">{formatINR(withdrawal.amount)} <span className="text-sm font-normal text-slate-500">· {withdrawal.status}</span></p>
           <p className="text-sm text-slate-700">{withdrawal.name ?? "Unknown user"} · {withdrawal.email ?? withdrawal.userId}</p>
           <p className="text-sm text-slate-600">{withdrawal.method}: <span className="break-all">{withdrawal.destination}</span></p>
           <p className="text-xs text-slate-500">Requested {new Date(withdrawal.createdAt).toLocaleString()}</p>
@@ -465,7 +466,7 @@ export function AdminPortal({ adminEmail, canReviewHostRequests }: { adminEmail:
               {[
                 ["Total users", overview?.totalUsers],
                 ["Pending withdrawals", overview?.pendingWithdrawals],
-                ["Total paid", overview ? `$${overview.totalPaid.toFixed(2)}` : undefined],
+                ["Total paid", overview ? formatINR(overview.totalPaid) : undefined],
                 ["Active tasks", overview?.activeTasks],
               ].map(([label, value]) => (
                 <article key={String(label)} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">

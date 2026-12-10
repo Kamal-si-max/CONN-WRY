@@ -4,6 +4,7 @@ import { getAdminUser } from "@/lib/admin-auth"
 import { db } from "@/lib/db"
 import { user, withdrawals } from "@/lib/db/schema"
 import { sendUserNotification } from "@/lib/host-email"
+import { formatINR } from "@/lib/currency"
 
 export async function GET() {
   if (!(await getAdminUser())) {
@@ -97,10 +98,10 @@ export async function PATCH(request: Request) {
 
   if (withdrawal.email && (status === "paid" || status === "rejected" || status === "approved")) {
     const message = status === "paid"
-      ? `Your withdrawal of $${withdrawal.amount} has been marked as paid.`
+      ? `Your withdrawal of ${formatINR(withdrawal.amount)} has been marked as paid.`
       : status === "approved"
-        ? `Your withdrawal request for $${withdrawal.amount} has been approved and is awaiting payout.`
-        : `Your withdrawal request for $${withdrawal.amount} was declined.${note ? ` Reason: ${note}` : ""}`
+        ? `Your withdrawal request for ${formatINR(withdrawal.amount)} has been approved and is awaiting payout.`
+        : `Your withdrawal request for ${formatINR(withdrawal.amount)} was declined.${note ? ` Reason: ${note}` : ""}`
     try {
       await sendUserNotification(
         withdrawal.name ?? "there",
