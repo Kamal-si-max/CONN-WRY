@@ -1,5 +1,4 @@
 import Link from "next/link"
-import Image from "next/image"
 import { redirect } from "next/navigation"
 import { headers } from "next/headers"
 import { auth } from "@/lib/auth"
@@ -13,6 +12,10 @@ import {
   ShieldCheck,
   Zap,
   Star,
+  CalendarDays,
+  ClipboardList,
+  Trophy,
+  Users,
 } from "lucide-react"
 
 const steps = [
@@ -58,6 +61,13 @@ const trust = [
     title: "Real tasks",
     body: "Legitimate marketing tasks from real brands.",
   },
+]
+
+const dashboardActivities = [
+  { icon: CalendarDays, title: "Upcoming Events", action: "Explore", iconStyle: "bg-blue-50 text-blue-700", actionStyle: "bg-blue-50 text-blue-700" },
+  { icon: ClipboardList, title: "Available Tasks", action: "Join", iconStyle: "bg-emerald-50 text-emerald-700", actionStyle: "bg-emerald-50 text-emerald-700" },
+  { icon: Trophy, title: "Rewards & Achievements", action: "View", iconStyle: "bg-amber-50 text-amber-700", actionStyle: "bg-amber-50 text-amber-700" },
+  { icon: Users, title: "Communities", action: "Discover", iconStyle: "bg-sky-50 text-sky-700", actionStyle: "bg-sky-50 text-sky-700" },
 ]
 
 export default async function HomePage() {
@@ -132,15 +142,42 @@ export default async function HomePage() {
           </div>
 
           <div className="relative">
-            <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
-              <Image
-                src="/images/dashboard-preview.png"
-                alt="Preview of the Conn-Wry dashboard showing balance and available tasks"
-                width={720}
-                height={540}
-                className="h-auto w-full"
-                priority
-              />
+            <div className="min-h-[480px] rounded-xl border border-slate-200 bg-slate-50 p-5 shadow-sm sm:p-7">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-xl font-semibold text-slate-950 sm:text-2xl">Your Connwry Dashboard</h2>
+                <span className="inline-flex items-center gap-2 rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-800">
+                  <span className="size-2 rounded-full bg-emerald-500" aria-hidden="true" />
+                  Live Preview
+                </span>
+              </div>
+
+              <section className="mb-6 rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-label="Your activity">
+                <p className="text-sm font-medium text-slate-500">Your Activity</p>
+                <div className="mt-2 flex items-end justify-between gap-3">
+                  <div>
+                    <p className="text-4xl font-semibold tracking-tight text-slate-950">12 Events</p>
+                    <p className="mt-2 text-sm font-medium text-emerald-700">Explore what&apos;s happening</p>
+                  </div>
+                  <CalendarDays className="mb-1 size-9 shrink-0 text-emerald-600" aria-hidden="true" />
+                </div>
+              </section>
+
+              <h3 className="mb-3 text-lg font-semibold text-slate-950">Explore Activities</h3>
+              <div className="space-y-3">
+                {dashboardActivities.map((activity) => (
+                  <div key={activity.title} className="flex min-h-16 items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3 shadow-sm sm:px-4">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${activity.iconStyle}`}>
+                        <activity.icon className="size-5" aria-hidden="true" />
+                      </span>
+                      <span className="text-sm font-medium text-slate-900 sm:text-base">{activity.title}</span>
+                    </div>
+                    <span className={`shrink-0 rounded-full px-3 py-1.5 text-sm font-semibold ${activity.actionStyle}`}>
+                      {activity.action}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </section>
