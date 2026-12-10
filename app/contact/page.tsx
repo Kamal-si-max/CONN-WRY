@@ -3,7 +3,7 @@ import { ArrowLeft, Mail } from "lucide-react"
 import DashboardShell from "@/components/dashboard-shell"
 
 export default function ContactPage() {
-  const contactEmail = process.env.CONTACT_EMAIL?.trim()
+  const contactEmail = process.env.CONTACT_EMAIL?.trim() || "support@connwry.com"
 
   return (
     <DashboardShell>
