@@ -126,7 +126,7 @@ export function AuthForm({
               className="mt-1 accent-primary"
             />
             <span>
-              <span className="block text-sm font-medium">Normal account</span>
+              <span className="block text-sm font-medium">User account</span>
               <span className="block text-xs text-muted-foreground">Join the community and take part in available tasks.</span>
             </span>
           </label>
