@@ -5,10 +5,12 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
+import { HostEventParticipants } from "@/components/host-event-participants"
 
 type HostStatus = "none" | "pending" | "approved" | "rejected"
-type ManagedEvent = { id: number; title: string; date: string; status: "Open" | "Upcoming" | "Closed" }
+type ManagedEvent = { id: number; title: string; date: string; status: "Open" | "Upcoming" | "Closed"; responseCount: number }
 type ManagedTask = { id: number; title: string; category: string; active: boolean }
+type ManagedParticipant = { registrationId: number; name: string; email: string; joinedAt: string }
 
 const categories = ["Sports", "Learning", "AI Training", "Challenges", "Other"]
 
@@ -27,6 +29,12 @@ export function HostPortal({ initialStatus }: { initialStatus: HostStatus }) {
   const [managementBusy, setManagementBusy] = useState<string | null>(null)
   const [managementError, setManagementError] = useState<string | null>(null)
   const [managementMessage, setManagementMessage] = useState<string | null>(null)
+  const [participantsEventId, setParticipantsEventId] = useState<number | null>(null)
+  const [participants, setParticipants] = useState<ManagedParticipant[]>([])
+  const [participantsPage, setParticipantsPage] = useState(1)
+  const [participantsTotal, setParticipantsTotal] = useState(0)
+  const [participantsBusy, setParticipantsBusy] = useState(false)
+  const [participantsError, setParticipantsError] = useState<string | null>(null)
 
   useEffect(() => {
     if (status !== "approved") return
@@ -93,7 +101,7 @@ export function HostPortal({ initialStatus }: { initialStatus: HostStatus }) {
       if (!response.ok) throw new Error(result?.error ?? "Could not submit")
       form.reset()
       setMessage(endpoint.endsWith("/tasks")
-        ? "Task submitted. It will be available after admin review."
+        ? "Task published. Users can now discover it."
         : "Event published.")
     } catch (caught) {
       setMessage(caught instanceof Error ? caught.message : "Could not submit")
@@ -122,6 +130,62 @@ export function HostPortal({ initialStatus }: { initialStatus: HostStatus }) {
       setManagementError(caught instanceof Error ? caught.message : "Could not update event")
     } finally {
       setManagementBusy(null)
+    }
+  }
+
+  async function loadParticipants(eventId: number, page: number) {
+    setParticipantsBusy(true)
+    setParticipantsError(null)
+    try {
+      const response = await fetch(`/api/host/events/${eventId}/participants?page=${page}`)
+      const result = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(result?.error ?? "Could not load participants")
+      setParticipants(result.participants as ManagedParticipant[])
+      setParticipantsTotal(result.total as number)
+      setParticipantsPage(result.page as number)
+    } catch (caught) {
+      setParticipantsError(caught instanceof Error ? caught.message : "Could not load participants")
+    } finally {
+      setParticipantsBusy(false)
+    }
+  }
+
+  async function toggleParticipants(event: ManagedEvent) {
+    if (participantsEventId === event.id) {
+      setParticipantsEventId(null)
+      setParticipants([])
+      return
+    }
+    setParticipantsEventId(event.id)
+    setParticipants([])
+    await loadParticipants(event.id, 1)
+  }
+
+  async function removeParticipant(eventId: number, registrationId: number) {
+    if (!window.confirm("Remove this RSVP from your event?")) return
+    setParticipantsBusy(true)
+    setParticipantsError(null)
+    try {
+      const response = await fetch(`/api/host/events/${eventId}/participants`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ registrationId }),
+      })
+      const result = await response.json().catch(() => null)
+      if (!response.ok) throw new Error(result?.error ?? "Could not remove participant")
+      setManagedEvents((current) => current.map((event) => event.id === eventId
+        ? { ...event, responseCount: result.responseCount as number }
+        : event,
+      ))
+      const nextPage = participants.length === 1 && participantsPage > 1
+        ? participantsPage - 1
+        : participantsPage
+      await loadParticipants(eventId, nextPage)
+      setManagementMessage("Participant removed from the event.")
+    } catch (caught) {
+      setParticipantsError(caught instanceof Error ? caught.message : "Could not remove participant")
+    } finally {
+      setParticipantsBusy(false)
     }
   }
 
@@ -242,8 +306,8 @@ export function HostPortal({ initialStatus }: { initialStatus: HostStatus }) {
                 <Label htmlFor="host-task-description">Description</Label>
                 <Textarea id="host-task-description" name="description" required maxLength={2000} />
               </div>
-              <p className="text-xs leading-5 text-muted-foreground">Tasks are submitted inactive and need admin review before users can earn from them.</p>
-              <Button type="submit" disabled={taskBusy}>{taskBusy ? "Submitting..." : "Submit task"}</Button>
+              <p className="text-xs leading-5 text-muted-foreground">Published tasks are immediately available to users.</p>
+              <Button type="submit" disabled={taskBusy}>{taskBusy ? "Publishing..." : "Publish task"}</Button>
               {taskMessage && <p className="text-sm text-slate-700" role="status">{taskMessage}</p>}
             </form>
           </section>
@@ -259,19 +323,26 @@ export function HostPortal({ initialStatus }: { initialStatus: HostStatus }) {
             <section className="space-y-3">
               <h3 className="font-medium text-slate-900">Your events</h3>
               {managedEvents.length === 0 ? <p className="text-sm text-slate-500">No events created yet.</p> : managedEvents.map((event) => (
-                <article key={event.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3">
-                  <div>
-                    <p className="font-medium text-slate-900">{event.title}</p>
-                    <p className="text-xs text-slate-500">{event.date}</p>
+                <article key={event.id} className="space-y-3 rounded-lg border border-slate-200 bg-white p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="font-medium text-slate-900">{event.title}</p>
+                      <p className="text-xs text-slate-500">{event.date} · {event.responseCount} participants</p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select aria-label={`Status for ${event.title}`} className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={eventStatusDrafts[event.id] ?? event.status} onChange={(change) => setEventStatusDrafts((current) => ({ ...current, [event.id]: change.target.value as ManagedEvent["status"] }))}>
+                        <option>Upcoming</option><option>Open</option><option>Closed</option>
+                      </select>
+                      <Button type="button" variant="outline" disabled={managementBusy !== null || eventStatusDrafts[event.id] === event.status} onClick={() => void saveEventStatus(event.id)}>
+                        {managementBusy === `event-${event.id}` ? "Saving..." : "Save status"}
+                      </Button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <select aria-label={`Status for ${event.title}`} className="h-9 rounded-md border border-input bg-background px-2 text-sm" value={eventStatusDrafts[event.id] ?? event.status} onChange={(change) => setEventStatusDrafts((current) => ({ ...current, [event.id]: change.target.value as ManagedEvent["status"] }))}>
-                      <option>Upcoming</option><option>Open</option><option>Closed</option>
-                    </select>
-                    <Button type="button" variant="outline" disabled={managementBusy !== null || eventStatusDrafts[event.id] === event.status} onClick={() => void saveEventStatus(event.id)}>
-                      {managementBusy === `event-${event.id}` ? "Saving..." : "Save"}
-                    </Button>
-                  </div>
+                  <HostEventParticipants
+                    eventId={event.id}
+                    responseCount={event.responseCount}
+                    onCountChanged={(responseCount) => setManagedEvents((current) => current.map((item) => item.id === event.id ? { ...item, responseCount } : item))}
+                  />
                 </article>
               ))}
             </section>
@@ -281,7 +352,7 @@ export function HostPortal({ initialStatus }: { initialStatus: HostStatus }) {
                 <article key={task.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-3">
                   <div>
                     <p className="font-medium text-slate-900">{task.title}</p>
-                    <p className="text-xs text-slate-500">{task.category} · {task.active ? "Live" : "Inactive / awaiting review"}</p>
+                    <p className="text-xs text-slate-500">{task.category} · {task.active ? "Published" : "Paused"}</p>
                   </div>
                   {task.active && (
                     <Button type="button" variant="outline" disabled={managementBusy !== null} onClick={() => void pauseTask(task.id)}>

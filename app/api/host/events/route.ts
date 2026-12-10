@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
-import { and, desc, eq } from "drizzle-orm"
+import { and, count, desc, eq } from "drizzle-orm"
 import { db } from "@/lib/db"
-import { events } from "@/lib/db/schema"
+import { eventRegistrations, events } from "@/lib/db/schema"
 import { getApprovedHost } from "@/lib/host-access"
 
 const categories = ["Sports", "Learning", "AI Training", "Challenges", "Other"]
@@ -11,19 +11,33 @@ export async function GET() {
   const host = await getApprovedHost()
   if (!host) return NextResponse.json({ error: "Approved host access required" }, { status: 403 })
 
-  const ownedEvents = await db
-    .select({
-      id: events.id,
-      title: events.title,
-      date: events.date,
-      status: events.status,
-      createdAt: events.createdAt,
-    })
-    .from(events)
-    .where(eq(events.hostId, host.id))
-    .orderBy(desc(events.createdAt))
+  const [ownedEvents, registrationCounts] = await Promise.all([
+    db
+      .select({
+        id: events.id,
+        title: events.title,
+        date: events.date,
+        status: events.status,
+        createdAt: events.createdAt,
+      })
+      .from(events)
+      .where(eq(events.hostId, host.id))
+      .orderBy(desc(events.createdAt)),
+    db
+      .select({ eventId: eventRegistrations.eventId, total: count() })
+      .from(eventRegistrations)
+      .innerJoin(events, eq(events.id, eventRegistrations.eventId))
+      .where(eq(events.hostId, host.id))
+      .groupBy(eventRegistrations.eventId),
+  ])
+  const counts = new Map(registrationCounts.map((row) => [row.eventId, row.total]))
 
-  return NextResponse.json({ events: ownedEvents })
+  return NextResponse.json({
+    events: ownedEvents.map((event) => ({
+      ...event,
+      responseCount: counts.get(event.id) ?? 0,
+    })),
+  })
 }
 
 export async function POST(request: Request) {

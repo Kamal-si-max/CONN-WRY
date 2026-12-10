@@ -73,7 +73,7 @@ export async function POST(request: Request) {
     reward: reward.toFixed(2),
     estMinutes,
     actionUrl,
-    active: false,
+    active: true,
   }).returning()
   return NextResponse.json({ task: created }, { status: 201 })
 }
@@ -95,7 +95,7 @@ export async function PATCH(request: Request) {
   const fields = body as Record<string, unknown>
   const id = Number(fields.id)
   if (!Number.isSafeInteger(id) || id < 1 || fields.active !== false) {
-    return NextResponse.json({ error: "Hosts can pause tasks; admin review is required to activate them" }, { status: 400 })
+    return NextResponse.json({ error: "Hosts can only pause their own tasks" }, { status: 400 })
   }
 
   const [updated] = await db
