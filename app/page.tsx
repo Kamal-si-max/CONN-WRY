@@ -91,19 +91,23 @@ export default async function HomePage() {
           <div className="flex flex-col gap-6">
             <span className="inline-flex w-fit items-center gap-2 rounded-full border bg-secondary px-3 py-1 text-xs font-medium text-muted-foreground">
               <Megaphone className="size-3.5 text-accent" />
-              Get paid for everyday marketing tasks
+              Discover. Participate. Connect.
             </span>
             <h1 className="text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
-              Turn a few spare minutes into real earnings.
+              Turn Your Interests Into Experiences.
             </h1>
             <p className="text-lg text-muted-foreground leading-relaxed text-pretty">
-              Conn-Wry pays you to share, review, and refer for brands you already
-              love. Complete quick tasks, watch your balance grow, and cash out
-              from just $10.
+              Discover exciting online events, participate in interactive activities,
+              complete brand challenges, share your ideas, and connect with communities
+              through Connwry.
+            </p>
+            <p className="text-lg text-muted-foreground leading-relaxed text-pretty">
+              Whether you are a participant, event organizer, student, or brand,
+              Connwry brings opportunities to connect, engage, and grow.
             </p>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <Link href="/sign-up" className={cn(buttonVariants({ size: "lg" }))}>Start earning free</Link>
-              <Link href="/sign-in" className={cn(buttonVariants({ size: "lg", variant: "outline" }))}>I already have an account</Link>
+              <Link href="/events" className={cn(buttonVariants({ size: "lg" }))}>Explore Events</Link>
+              <Link href="/host" className={cn(buttonVariants({ size: "lg", variant: "outline" }))}>Create an Event</Link>
             </div>
             <div className="flex items-center gap-6 pt-2 text-sm text-muted-foreground">
               <div>
