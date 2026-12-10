@@ -3,24 +3,26 @@ import { redirect } from "next/navigation"
 import { headers } from "next/headers"
 import { auth } from "@/lib/auth"
 import { db } from "@/lib/db"
-import { desc, eq } from "drizzle-orm"
+import { count, desc, eq } from "drizzle-orm"
 import { eventRegistrations, events, profiles, user } from "@/lib/db/schema"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { CardTitle } from "@/components/ui/card"
 import { Edit3, ArrowLeft, Wallet, CalendarDays, ListChecks } from "lucide-react"
-import { getDashboardData } from "@/app/actions/earnings"
+import { ensureProfile, getDashboardData } from "@/app/actions/earnings"
 import { WithdrawDialog } from "@/components/withdraw-dialog"
 import DashboardShell from "@/components/dashboard-shell"
 import { getActiveUser } from "@/lib/active-session"
 import { getApprovedHost } from "@/lib/host-access"
 import { formatINR } from "@/lib/currency"
+import { ReferralCard } from "@/components/referral-card"
 
 export default async function ProfilePage() {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session?.user) redirect("/sign-in")
   if (!(await getActiveUser())) redirect("/account-suspended")
+  const ensuredProfile = await ensureProfile()
 
   const [profile] = await db
     .select({
@@ -40,6 +42,14 @@ export default async function ProfilePage() {
 
   const isHost = Boolean(await getApprovedHost())
   const data = isHost ? null : await getDashboardData()
+  const referralCode = profile?.referralCode ?? ensuredProfile.referralCode ?? data?.profile.referralCode ?? null
+  const [referralRow] = referralCode
+    ? await db
+        .select({ total: count() })
+        .from(profiles)
+        .where(eq(profiles.referredBy, referralCode))
+    : [{ total: 0 }]
+  const referralCount = Number(referralRow?.total ?? 0)
   const joinedEvents = isHost
     ? []
     : await db
@@ -134,6 +144,13 @@ export default async function ProfilePage() {
           </div>
         </div>
       </div>
+
+      {referralCode && (
+        <section className="mb-8 rounded-[2rem] border border-white/10 bg-white/95 p-6 shadow-sm shadow-slate-900/5">
+          <h2 className="mb-3 text-lg font-semibold text-slate-950">Your referrals</h2>
+          <ReferralCard code={referralCode} count={referralCount} />
+        </section>
+      )}
 
       {data && <div className="rounded-[2rem] border border-white/10 bg-white/95 p-8 shadow-sm shadow-slate-900/5">
         <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">

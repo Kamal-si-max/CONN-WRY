@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
 import { HostEventParticipants } from "@/components/host-event-participants"
+import { ShareLinkButton } from "@/components/share-link-button"
 
 type HostStatus = "none" | "pending" | "approved" | "rejected"
 type ManagedEvent = { id: number; title: string; date: string; status: "Open" | "Upcoming" | "Closed"; responseCount: number }
@@ -14,7 +15,7 @@ type ManagedParticipant = { registrationId: number; name: string; email: string;
 
 const categories = ["Sports", "Learning", "AI Training", "Challenges", "Other"]
 
-export function HostPortal({ initialStatus }: { initialStatus: HostStatus }) {
+export function HostPortal({ initialStatus, referralCode }: { initialStatus: HostStatus; referralCode: string }) {
   const [status, setStatus] = useState(initialStatus)
   const [requestBusy, setRequestBusy] = useState(false)
   const [requestError, setRequestError] = useState<string | null>(null)
@@ -336,6 +337,7 @@ export function HostPortal({ initialStatus }: { initialStatus: HostStatus }) {
                       <Button type="button" variant="outline" disabled={managementBusy !== null || eventStatusDrafts[event.id] === event.status} onClick={() => void saveEventStatus(event.id)}>
                         {managementBusy === `event-${event.id}` ? "Saving..." : "Save status"}
                       </Button>
+                      <ShareLinkButton type="event" id={event.id} referralCode={referralCode} title={event.title} />
                     </div>
                   </div>
                   <HostEventParticipants
@@ -355,9 +357,12 @@ export function HostPortal({ initialStatus }: { initialStatus: HostStatus }) {
                     <p className="text-xs text-slate-500">{task.category} · {task.active ? "Published" : "Paused"}</p>
                   </div>
                   {task.active && (
-                    <Button type="button" variant="outline" disabled={managementBusy !== null} onClick={() => void pauseTask(task.id)}>
-                      {managementBusy === `task-${task.id}` ? "Pausing..." : "Pause task"}
-                    </Button>
+                    <div className="flex flex-wrap gap-2">
+                      <ShareLinkButton type="task" id={task.id} referralCode={referralCode} title={task.title} />
+                      <Button type="button" variant="outline" disabled={managementBusy !== null} onClick={() => void pauseTask(task.id)}>
+                        {managementBusy === `task-${task.id}` ? "Pausing..." : "Pause task"}
+                      </Button>
+                    </div>
                   )}
                 </article>
               ))}

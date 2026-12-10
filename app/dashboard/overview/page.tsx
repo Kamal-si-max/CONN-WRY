@@ -123,7 +123,7 @@ export default async function DashboardOverviewPage() {
             <Badge variant="secondary">{data.availableTasks.length} open</Badge>
           </CardHeader>
           <CardContent className="p-6">
-            <TaskList tasks={data.availableTasks} />
+            <TaskList tasks={data.availableTasks} referralCode={data.profile.referralCode} />
           </CardContent>
         </Card>
       </div>

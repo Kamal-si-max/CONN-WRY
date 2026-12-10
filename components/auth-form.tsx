@@ -9,8 +9,17 @@ import { authClient } from "@/lib/auth-client"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { sanitizeShareTarget } from "@/lib/share-links"
 
-export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
+export function AuthForm({
+  mode,
+  referralCode,
+  returnTo,
+}: {
+  mode: "sign-in" | "sign-up"
+  referralCode?: string
+  returnTo?: string
+}) {
   const router = useRouter()
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
@@ -40,6 +49,18 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
           setLoading(false)
           return
         }
+        if (referralCode) {
+          const referralResponse = await fetch("/api/referrals/claim", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ referralCode }),
+          })
+          if (!referralResponse.ok) {
+            setError("Your account was created, but the referral could not be applied. Please contact support.")
+            setLoading(false)
+            return
+          }
+        }
         if (accountType === "host") {
           const response = await fetch("/api/host-requests", { method: "POST" })
           const result = await response.json().catch(() => null)
@@ -65,7 +86,10 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
           return
         }
       }
-      router.push("/dashboard")
+      const signInTarget = typeof window === "undefined"
+        ? null
+        : sanitizeShareTarget(new URLSearchParams(window.location.search).get("next"))
+      router.push(returnTo ?? signInTarget ?? "/dashboard")
       router.refresh()
     } catch {
       setError("Something went wrong. Please try again.")
@@ -179,7 +203,13 @@ export function AuthForm({ mode }: { mode: "sign-in" | "sign-up" }) {
       <p className="text-center text-sm text-muted-foreground">
         {isSignUp ? "Already have an account? " : "New to Conn-Wry? "}
         <Link
-          href={isSignUp ? "/sign-in" : "/sign-up"}
+          href={(() => {
+            const params = new URLSearchParams()
+            if (returnTo) params.set("next", returnTo)
+            if (isSignUp && referralCode) params.set("ref", referralCode)
+            const path = isSignUp ? "/sign-in" : "/sign-up"
+            return params.size ? `${path}?${params.toString()}` : path
+          })()}
           className="font-medium text-foreground underline-offset-4 hover:underline"
         >
           {isSignUp ? "Sign in" : "Create an account"}

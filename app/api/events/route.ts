@@ -1,11 +1,13 @@
 import { NextResponse } from "next/server"
 import { asc, count, eq } from "drizzle-orm"
 import { getActiveUser } from "@/lib/active-session"
+import { ensureProfile } from "@/app/actions/earnings"
 import { db } from "@/lib/db"
 import { eventRegistrations, events } from "@/lib/db/schema"
 
 export async function GET() {
   const activeUser = await getActiveUser()
+  const viewerProfile = activeUser ? await ensureProfile() : null
   const [rows, countRows, joinedRows] = await Promise.all([
     db.select().from(events).orderBy(asc(events.date)),
     db
@@ -24,6 +26,7 @@ export async function GET() {
   const joinedEventIds = new Set(joinedRows.map((row) => row.eventId))
 
   return NextResponse.json({
+    referralCode: viewerProfile?.referralCode ?? null,
     events: rows.map((event) => ({
       ...event,
       responseCount: counts.get(event.id) ?? 0,

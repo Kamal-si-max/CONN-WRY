@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Calendar, Tag, Clock, ChevronRight, ArrowLeft, Users } from "lucide-react";
+import { ShareLinkButton } from "@/components/share-link-button";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -36,14 +37,25 @@ export default function EventsPage() {
   const [loadingEventId, setLoadingEventId] = useState<number | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [responseMessage, setResponseMessage] = useState<string | null>(null);
+  const [referralCode, setReferralCode] = useState<string | null>(null);
+  const [targetEventId, setTargetEventId] = useState<number | null>(null);
+
+  useEffect(() => {
+    const rawId = new URLSearchParams(window.location.search).get("event")
+    const id = Number(rawId)
+    if (rawId && Number.isSafeInteger(id) && id > 0) setTargetEventId(id)
+  }, [])
 
   useEffect(() => {
     let active = true;
     fetch("/api/events")
       .then(async (response) => {
         if (!response.ok) throw new Error("Could not load events")
-        const result = await response.json() as { events: Event[] }
-        if (active) setHostedEvents(result.events)
+        const result = await response.json() as { events: Event[]; referralCode: string | null }
+        if (active) {
+          setHostedEvents(result.events)
+          setReferralCode(result.referralCode)
+        }
       })
       .catch(() => {
         if (active) setLoadError("Could not load events. Please refresh and try again.")
@@ -53,6 +65,11 @@ export default function EventsPage() {
       })
     return () => { active = false }
   }, [])
+
+  useEffect(() => {
+    if (!targetEventId || !hostedEvents.some((event) => event.id === targetEventId)) return
+    document.getElementById(`event-${targetEventId}`)?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }, [targetEventId, hostedEvents])
 
   const filtered =
     activeCategory === "All"
@@ -149,7 +166,8 @@ export default function EventsPage() {
           {filtered.map((event) => (
             <div
               key={event.id}
-              className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-white p-6 shadow-sm transition-shadow hover:shadow-md"
+              id={`event-${event.id}`}
+              className={`flex flex-col gap-4 rounded-2xl border border-white/10 bg-white p-6 shadow-sm transition-shadow hover:shadow-md ${targetEventId === event.id ? "ring-2 ring-blue-400" : ""}`}
             >
               {/* Header row */}
               <div className="flex items-start justify-between gap-3">
@@ -173,7 +191,7 @@ export default function EventsPage() {
               </div>
 
               {/* Footer row */}
-              <div className="mt-auto flex items-center justify-between pt-2">
+              <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
                 <span className="flex items-center gap-1.5 text-xs text-slate-400">
                   <Clock className="size-3.5" aria-hidden="true" />
                   {new Date(event.date).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" })}
@@ -182,6 +200,7 @@ export default function EventsPage() {
                   <Users className="size-3.5" aria-hidden="true" />
                   {event.responseCount}
                 </span>
+                <ShareLinkButton type="event" id={event.id} referralCode={referralCode} title={event.title} />
                 <button
                   type="button"
                   disabled={event.status === "Closed" || event.joined || loadingEventId !== null}

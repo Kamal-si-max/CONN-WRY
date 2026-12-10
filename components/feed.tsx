@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { MoreHorizontal, Share2, ThumbsDown, ThumbsUp, Trash2 } from "lucide-react"
 import { toast } from "sonner"
+import { getSharePath } from "@/lib/share-links"
 
 type PollOption = {
   id: number
@@ -36,7 +37,7 @@ type PostsResponse = {
   currentUserId: string | null
 }
 
-export function Feed() {
+export function Feed({ referralCode }: { referralCode: string }) {
   const [posts, setPosts] = useState<Post[]>([])
   const [currentUserId, setCurrentUserId] = useState<string | null>(null)
   const [postPermissionsLoaded, setPostPermissionsLoaded] = useState(false)
@@ -202,7 +203,7 @@ export function Feed() {
 }
 
   async function sharePost(post: Post) {
-    const url = new URL(`/posts/${post.id}`, window.location.origin).toString()
+    const url = new URL(getSharePath("post", post.id, referralCode), window.location.origin).toString()
     setOpenMenuPostId(null)
 
     try {

@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useTransition } from "react"
+import { useEffect, useState, useTransition } from "react"
 import { useRouter } from "next/navigation"
 import { toast } from "sonner"
 import { completeTask } from "@/app/actions/earnings"
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card, CardContent } from "@/components/ui/card"
 import { Clock, ExternalLink, Check } from "lucide-react"
+import { ShareLinkButton } from "@/components/share-link-button"
 
 type Task = {
   id: number
@@ -20,11 +21,20 @@ type Task = {
   actionUrl: string | null
 }
 
-export function TaskList({ tasks }: { tasks: Task[] }) {
+export function TaskList({ tasks, referralCode }: { tasks: Task[]; referralCode: string }) {
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [activeId, setActiveId] = useState<number | null>(null)
   const [opened, setOpened] = useState<Set<number>>(new Set())
+  const [targetTaskId, setTargetTaskId] = useState<number | null>(null)
+
+  useEffect(() => {
+    const rawId = new URLSearchParams(window.location.search).get("task")
+    const id = Number(rawId)
+    if (!rawId || !Number.isSafeInteger(id) || id < 1) return
+    setTargetTaskId(id)
+    document.getElementById(`task-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" })
+  }, [tasks])
 
   function handleComplete(task: Task) {
     setActiveId(task.id)
@@ -64,7 +74,7 @@ export function TaskList({ tasks }: { tasks: Task[] }) {
         const isPending = pending && activeId === task.id
 
         return (
-          <Card key={task.id} className="flex flex-col">
+          <Card id={`task-${task.id}`} key={task.id} className={`flex flex-col ${targetTaskId === task.id ? "ring-2 ring-blue-400" : ""}`}>
             <CardContent className="flex flex-1 flex-col gap-4 p-5">
               <div className="flex items-start justify-between gap-3">
                 <Badge variant="secondary" className="font-normal">
@@ -90,6 +100,7 @@ export function TaskList({ tasks }: { tasks: Task[] }) {
               </div>
 
               <div className="flex flex-col gap-2">
+                <ShareLinkButton type="task" id={task.id} referralCode={referralCode} title={task.title} />
                 {needsAction && (
                   <Button
                     variant="outline"

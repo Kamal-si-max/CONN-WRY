@@ -7,12 +7,14 @@ import { CardTitle } from "@/components/ui/card"
 import DashboardShell from "@/components/dashboard-shell"
 import { isAdminEmail } from "@/lib/admin"
 import { getActiveUser } from "@/lib/active-session"
+import { ensureProfile } from "@/app/actions/earnings"
 import Link from "next/link"
 
 export default async function DashboardPage() {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session?.user) redirect("/sign-in")
   if (!(await getActiveUser())) redirect("/account-suspended")
+  const profile = await ensureProfile()
 
   return (
     <DashboardShell>
@@ -42,7 +44,7 @@ export default async function DashboardPage() {
             <CardTitle className="text-base font-semibold text-slate-900">Feed</CardTitle>
           </div>
           <div className="p-6">
-            <Feed />
+            <Feed referralCode={profile.referralCode} />
           </div>
         </div>
       </div>

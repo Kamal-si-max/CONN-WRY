@@ -7,11 +7,13 @@ import { db } from "@/lib/db"
 import { hostRequests } from "@/lib/db/schema"
 import { HostPortal } from "@/components/host-portal"
 import DashboardShell from "@/components/dashboard-shell"
+import { ensureProfile } from "@/app/actions/earnings"
 
 export default async function HostPage() {
   const session = await auth.api.getSession({ headers: await headers() })
   if (!session?.user) redirect("/sign-in")
   if (!(await getActiveUser())) redirect("/account-suspended")
+  const profile = await ensureProfile()
 
   const [request] = await db
     .select({ status: hostRequests.status })
@@ -25,7 +27,7 @@ export default async function HostPage() {
 
   return (
     <DashboardShell>
-      <HostPortal initialStatus={status} />
+      <HostPortal initialStatus={status} referralCode={profile.referralCode} />
     </DashboardShell>
   )
 }
