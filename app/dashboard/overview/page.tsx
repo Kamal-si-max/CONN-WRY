@@ -11,11 +11,10 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Wallet, TrendingUp, CircleCheck, ArrowDownToLine, ArrowLeft } from "lucide-react"
+import { CircleCheck, ArrowLeft } from "lucide-react"
 import DashboardShell from "@/components/dashboard-shell"
 import { getActiveUser } from "@/lib/active-session"
 import { getApprovedHost } from "@/lib/host-access"
-import { formatINR } from "@/lib/currency"
 
 export default async function DashboardOverviewPage() {
   const session = await auth.api.getSession({ headers: await headers() })
@@ -25,30 +24,6 @@ export default async function DashboardOverviewPage() {
 
   const data = await getDashboardData()
   const firstName = session.user.name?.split(" ")[0] ?? "there"
-
-  const stats = [
-    {
-      label: "Available balance",
-      value: formatINR(data.balance),
-      icon: Wallet,
-      highlight: true,
-    },
-    {
-      label: "Total earned",
-      value: formatINR(data.totalEarned),
-      icon: TrendingUp,
-    },
-    {
-      label: "Tasks completed",
-      value: String(data.completedCount),
-      icon: CircleCheck,
-    },
-    {
-      label: "Total withdrawn",
-      value: formatINR(data.totalWithdrawn),
-      icon: ArrowDownToLine,
-    },
-  ]
 
   return (
     <DashboardShell>
@@ -83,36 +58,28 @@ export default async function DashboardOverviewPage() {
               </h1>
             </div>
             <p className="max-w-xl text-sm leading-6 text-slate-600 sm:text-right">
-              Complete tasks below to grow your balance. Visit your{" "}
+              Explore tasks and activities. View your Wallet and earnings on your{" "}
               <Link href="/profile" className="font-medium text-slate-900 underline underline-offset-2 hover:text-accent">
                 Profile
               </Link>{" "}
-              page to cash out.
+              page.
             </p>
           </div>
 
-          {/* Balance cards */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {stats.map((stat) => (
-              <Card
-                key={stat.label}
-                className={`rounded-[1.5rem] border border-white/10 bg-white/95 shadow-sm shadow-slate-900/5 ${stat.highlight ? "bg-gradient-to-br from-accent/10 to-white" : ""}`}
-              >
-                <CardContent className="flex flex-col gap-3 p-5">
-                  <div className="flex items-center justify-between gap-3">
-                    <span className="text-sm font-medium uppercase tracking-[0.08em] text-slate-500">
-                      {stat.label}
-                    </span>
-                    <stat.icon
-                      className={`size-5 ${stat.highlight ? "text-accent" : "text-slate-400"}`}
-                    />
-                  </div>
+          <div className="max-w-sm">
+            <Card className="rounded-[1.5rem] border border-slate-200 bg-white/95 shadow-sm shadow-slate-900/5">
+              <CardContent className="flex items-center justify-between gap-4 p-5">
+                <span className="text-sm font-medium uppercase tracking-[0.08em] text-slate-500">
+                  Tasks completed
+                </span>
+                <div className="flex items-center gap-3">
+                  <CircleCheck className="size-5 text-accent" aria-hidden="true" />
                   <span className="text-3xl font-semibold tracking-tight text-slate-950">
-                    {stat.value}
+                    {data.completedCount}
                   </span>
-                </CardContent>
-              </Card>
-            ))}
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </div>
 
