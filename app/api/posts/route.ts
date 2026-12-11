@@ -2,6 +2,8 @@ import { NextResponse } from "next/server"
 import { and, desc, eq, sql } from "drizzle-orm"
 
 import { getActiveUser } from "@/lib/active-session"
+import { getApprovedHost } from "@/lib/host-access"
+import { isAdminEmail } from "@/lib/admin"
 import { db } from "@/lib/db"
 import { posts, polls, pollOptions, pollVotes, postLikes, user } from "@/lib/db/schema"
 
@@ -9,6 +11,9 @@ import { posts, polls, pollOptions, pollVotes, postLikes, user } from "@/lib/db/
 export async function GET(req: Request) {
   
   const activeUser = await getActiveUser()
+  const canModeratePosts = Boolean(
+    activeUser && (isAdminEmail(activeUser.email) || await getApprovedHost()),
+  )
   const url = new URL(req.url)
   const requestedLimit = Number.parseInt(url.searchParams.get("limit") ?? "20", 10)
   const limit = Number.isFinite(requestedLimit)
@@ -136,7 +141,7 @@ export async function GET(req: Request) {
     const counts = reactionMap.get(post.id) ?? { likes: 0, dislikes: 0 }
     return {
       ...post,
-      canDelete: Boolean(activeUser && activeUser.id === post.userId),
+      canDelete: Boolean(activeUser && (activeUser.id === post.userId || canModeratePosts)),
       poll: post.poll
         ? {
             ...post.poll,

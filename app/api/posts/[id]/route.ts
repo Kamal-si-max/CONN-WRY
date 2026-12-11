@@ -2,6 +2,8 @@ import { NextResponse } from "next/server"
 import { eq, inArray } from "drizzle-orm"
 
 import { getActiveUser } from "@/lib/active-session"
+import { getApprovedHost } from "@/lib/host-access"
+import { isAdminEmail } from "@/lib/admin"
 import { db } from "@/lib/db"
 import { posts, polls, pollOptions, pollVotes, postLikes } from "@/lib/db/schema"
 
@@ -12,6 +14,7 @@ export async function DELETE(req: Request, context: { params: Promise<{ id: stri
   if (!activeUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
   }
+  const canModeratePosts = isAdminEmail(activeUser.email) || Boolean(await getApprovedHost())
 
   const postId = Number(id)
   if (!Number.isSafeInteger(postId) || postId < 1) {
@@ -26,7 +29,7 @@ export async function DELETE(req: Request, context: { params: Promise<{ id: stri
       .limit(1)
 
     if (!post) return "not_found" as const
-    if (post.userId !== activeUser.id) {
+    if (post.userId !== activeUser.id && !canModeratePosts) {
       return "forbidden" as const
     }
 
